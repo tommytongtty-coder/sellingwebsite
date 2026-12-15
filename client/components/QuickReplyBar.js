@@ -73,10 +73,11 @@ const QuickReplyBar = ({ tabType, onSelect }) => {
   };
 
   return (
-    <div style={{ borderBottom: '1px solid #eef2f7', padding: '10px 18px' }}>
-      <div style={{ alignItems: 'center', display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+    <div className="quick-reply-bar" style={{ borderBottom: '1px solid #eef2f7', padding: '10px 18px' }}>
+      <div className="quick-reply-list" style={{ alignItems: 'center', display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
         {/* Edit / Done toggle */}
         <button
+          className="quick-reply-pill"
           type="button"
           onClick={() => setEditMode((v) => !v)}
           style={{
@@ -104,6 +105,7 @@ const QuickReplyBar = ({ tabType, onSelect }) => {
         {/* Quick reply pills */}
         {replies.map((text, idx) => (
           <button
+            className="quick-reply-pill"
             key={idx}
             type="button"
             draggable={editMode}
@@ -127,6 +129,7 @@ const QuickReplyBar = ({ tabType, onSelect }) => {
             {text}
             {editMode && (
               <span
+                className="quick-reply-delete"
                 onClick={(e) => { e.stopPropagation(); handleRemove(idx); }}
                 style={{
                   color: '#dc2626',
@@ -146,8 +149,9 @@ const QuickReplyBar = ({ tabType, onSelect }) => {
 
       {/* Add input — only in edit mode */}
       {editMode && (
-        <div style={{ display: 'flex', gap: '6px', marginTop: '8px' }}>
+        <div className="quick-reply-add-row" style={{ display: 'flex', gap: '6px', marginTop: '8px' }}>
           <input
+            className="flex-input"
             value={newText}
             onChange={(e) => setNewText(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAdd(); } }}

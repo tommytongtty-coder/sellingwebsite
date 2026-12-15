@@ -33,6 +33,7 @@ const AdminLogin = ({ onSignIn }) => {
 
   return (
     <div
+      className="admin-login-wrap"
       style={{
         alignItems: 'center',
         background: '#0b1020',
@@ -44,6 +45,7 @@ const AdminLogin = ({ onSignIn }) => {
       }}
     >
       <form
+        className="admin-login-card"
         onSubmit={handleSubmit}
         style={{
           background: 'rgba(255, 255, 255, 0.04)',
@@ -98,6 +100,7 @@ const AdminLogin = ({ onSignIn }) => {
 
         {error && (
           <div
+            role="alert"
             style={{
               background: 'rgba(225, 29, 72, 0.12)',
               border: '1px solid rgba(225, 29, 72, 0.35)',
@@ -123,6 +126,9 @@ const AdminLogin = ({ onSignIn }) => {
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               autoComplete="username"
+              autoCapitalize="off"
+              autoCorrect="off"
+              required
               style={fieldStyle}
             />
           </label>
@@ -135,6 +141,7 @@ const AdminLogin = ({ onSignIn }) => {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               autoComplete="current-password"
+              required
               style={fieldStyle}
             />
           </label>

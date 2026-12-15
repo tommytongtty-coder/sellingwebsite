@@ -23,6 +23,7 @@ function formatCondition(c) {
 
 // Shared styles for the transaction panel
 const radioRow = {
+  minHeight: '44px',
   alignItems: 'center',
   cursor: 'pointer',
   display: 'flex',
@@ -136,15 +137,15 @@ const ListingPage = () => {
     >
       <SiteHeader />
 
-      <div style={{ ...shell, paddingBottom: '60px', paddingTop: '28px' }}>
-        <div style={{ color: '#7c3aed', fontSize: '13px', fontWeight: 700, marginBottom: '18px' }}>
+      <div className="page-shell" style={{ ...shell, paddingBottom: '60px', paddingTop: '28px' }}>
+        <div className="breadcrumb" style={{ color: '#7c3aed', fontSize: '13px', fontWeight: 700, marginBottom: '18px' }}>
           <Link to="/" style={{ color: '#7c3aed', textDecoration: 'none' }}>{t('Listings')}</Link>
           {' / '}
           <span style={{ color: '#111827' }}>{listing ? listing.title : ''}</span>
         </div>
 
         {loading && (
-          <div style={{ ...card, color: '#94a3b8', padding: '40px', textAlign: 'center' }}>
+          <div className="empty-card" style={{ ...card, color: '#94a3b8', padding: '40px', textAlign: 'center' }}>
             {t('Loading listings...')}
           </div>
         )}
@@ -167,6 +168,7 @@ const ListingPage = () => {
 
         {!loading && listing && (
           <div
+            className="listing-layout"
             style={{
               alignItems: 'start',
               display: 'grid',
@@ -175,11 +177,12 @@ const ListingPage = () => {
             }}
           >
             {/* Gallery */}
-            <div style={{ ...card, overflow: 'hidden', padding: '22px' }}>
+            <div className="listing-gallery-card" style={{ ...card, overflow: 'hidden', padding: '22px' }}>
               <GpuThumb
                 src={images[activeImage] && images[activeImage].image_url}
                 alt={listing.title}
                 accent="#8b5cf6"
+                className="listing-main-thumb"
                 height="380px"
                 radius="16px"
                 fit="contain"
@@ -224,7 +227,7 @@ const ListingPage = () => {
             </div>
 
             {/* Summary */}
-            <div style={{ ...card, padding: '24px' }}>
+            <div className="listing-summary-card" style={{ ...card, padding: '24px' }}>
               <div style={{ alignItems: 'center', display: 'flex', gap: '10px', marginBottom: '14px' }}>
                 {status && (
                   <span
@@ -257,7 +260,7 @@ const ListingPage = () => {
                 ) : null}
               </div>
 
-              <h1 style={{ fontSize: '24px', fontWeight: 700, lineHeight: 1.3, margin: '0 0 10px' }}>
+              <h1 className="listing-title" style={{ fontSize: '24px', fontWeight: 700, lineHeight: 1.3, margin: '0 0 10px' }}>
                 {listing.title}
               </h1>
               <div style={{ color: '#111827', fontSize: '28px', fontWeight: 700, marginBottom: '6px' }}>
@@ -320,7 +323,7 @@ const ListingPage = () => {
         {/* ── Transaction panel (always visible below main grid) ── */}
         {!loading && listing && (
           <div style={{ marginTop: '22px' }}>
-              <div style={{ ...card, padding: '28px 28px 24px' }}>
+              <div className="listing-transaction-card" style={{ ...card, padding: '28px 28px 24px' }}>
 
                 {/* Offer amount input */}
                 <div style={{ marginBottom: '24px' }}>
@@ -339,6 +342,8 @@ const ListingPage = () => {
                     <span style={{ color: '#64748b', fontSize: '16px', fontWeight: 700 }}>HK$</span>
                     <input
                       type="number"
+                      inputMode="decimal"
+                      className="flex-input"
                       placeholder={t('Enter your offer amount')}
                       value={offerInput}
                       onChange={(e) => { setOfferInput(e.target.value); setOfferError(''); }}

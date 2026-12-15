@@ -33,7 +33,7 @@ const GpuGraphic = ({ accent }) => (
 );
 
 // Listing cover image with a graceful fallback to the decorative graphic.
-const GpuThumb = ({ src, alt, accent = '#8b5cf6', height = '180px', radius = '18px', fit = 'cover' }) => {
+const GpuThumb = ({ src, alt, accent = '#8b5cf6', height = '180px', radius = '18px', fit = 'cover', className }) => {
   const [failed, setFailed] = useState(false);
 
   // A new src deserves a fresh attempt
@@ -43,6 +43,7 @@ const GpuThumb = ({ src, alt, accent = '#8b5cf6', height = '180px', radius = '18
 
   return (
     <div
+      className={className}
       style={{
         alignItems: 'center',
         background: showImage

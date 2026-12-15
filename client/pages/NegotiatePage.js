@@ -28,6 +28,7 @@ function fmtHKD(n) {
 
 // Shared styles
 const radioRow = {
+  minHeight: '44px',
   alignItems: 'center',
   cursor: 'pointer',
   display: 'flex',
@@ -47,7 +48,7 @@ const radioCircle = (selected) => ({
 });
 const radioInner = { background: '#8b5cf6', borderRadius: '50%', height: '10px', width: '10px' };
 const dividerLine = { background: '#e2e8f0', height: '1px', margin: '16px 0' };
-const costRow = { display: 'flex', fontSize: '13px', justifyContent: 'space-between', padding: '4px 0' };
+const costRow = { display: 'flex', gap: '12px', fontSize: '13px', justifyContent: 'space-between', padding: '4px 0' };
 
 const NegotiatePage = () => {
   const { id } = useParams(); // listing id
@@ -182,8 +183,8 @@ const NegotiatePage = () => {
     >
       <SiteHeader />
 
-      <div style={{ ...shell, paddingBottom: '60px', paddingTop: '28px' }}>
-        <div style={{ color: '#7c3aed', fontSize: '13px', fontWeight: 700, marginBottom: '18px' }}>
+      <div className="page-shell" style={{ ...shell, paddingBottom: '60px', paddingTop: '28px' }}>
+        <div className="breadcrumb" style={{ color: '#7c3aed', fontSize: '13px', fontWeight: 700, marginBottom: '18px' }}>
           <Link to="/" style={{ color: '#7c3aed', textDecoration: 'none' }}>
             {t('Listings')}
           </Link>
@@ -196,7 +197,7 @@ const NegotiatePage = () => {
         </div>
 
         {listingLoading && (
-          <div style={{ ...card, color: '#94a3b8', padding: '40px', textAlign: 'center' }}>
+          <div className="empty-card" style={{ ...card, color: '#94a3b8', padding: '40px', textAlign: 'center' }}>
             {t('Loading listings...')}
           </div>
         )}
@@ -220,6 +221,7 @@ const NegotiatePage = () => {
 
         {!listingLoading && listing && (
           <div
+            className="negotiate-layout"
             style={{
               display: 'grid',
               gap: '20px',
@@ -228,10 +230,10 @@ const NegotiatePage = () => {
             }}
           >
             {/* ═══ LEFT PANEL: Transaction Negotiation ═══ */}
-            <div style={{ ...card, overflow: 'hidden', maxHeight: 'calc(100vh - 120px)', overflowY: 'auto' }}>
+            <div className="negotiate-panel" style={{ ...card, overflow: 'hidden', maxHeight: 'calc(100vh - 120px)', overflowY: 'auto' }}>
               {/* Item info header */}
               <div style={{ borderBottom: '1px solid #eef2f7', padding: '20px' }}>
-                <div style={{ display: 'flex', gap: '14px' }}>
+                <div className="item-summary" style={{ display: 'flex', gap: '14px' }}>
                   {listing.images && listing.images[0] ? (
                     <img
                       src={listing.images[0].image_url}
@@ -295,6 +297,8 @@ const NegotiatePage = () => {
                     <span style={{ color: '#64748b', fontSize: '15px', fontWeight: 700 }}>HK$</span>
                     <input
                       type="number"
+                      inputMode="decimal"
+                      className="flex-input"
                       placeholder={t('Enter your offer amount')}
                       value={offerInput}
                       onChange={(e) => { setOfferInput(e.target.value); setOfferError(''); }}
@@ -453,7 +457,7 @@ const NegotiatePage = () => {
             </div>
 
             {/* ═══ RIGHT PANEL: Chat ═══ */}
-            <div style={{ ...card, display: 'flex', flexDirection: 'column', maxHeight: 'calc(100vh - 120px)', overflow: 'hidden' }}>
+            <div className="negotiate-panel negotiate-chat-panel" style={{ ...card, display: 'flex', flexDirection: 'column', maxHeight: 'calc(100vh - 120px)', overflow: 'hidden' }}>
               {/* Chat header */}
               <div style={{ borderBottom: '1px solid #eef2f7', padding: '16px 20px' }}>
                 <div style={{ alignItems: 'center', display: 'flex', gap: '8px' }}>
@@ -476,7 +480,7 @@ const NegotiatePage = () => {
               </div>
 
               {chatLoading && (
-                <div style={{ color: '#94a3b8', fontSize: '14px', padding: '40px', textAlign: 'center' }}>
+                <div className="empty-card" style={{ color: '#94a3b8', fontSize: '14px', padding: '40px', textAlign: 'center' }}>
                   {t('Loading messages...')}
                 </div>
               )}

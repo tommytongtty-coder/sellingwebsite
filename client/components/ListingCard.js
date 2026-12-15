@@ -40,7 +40,7 @@ const ListingCard = ({ listing, subtitle, onDark = false, to }) => {
         >
           {listing.title}
         </div>
-        <div style={{ color: onDark ? '#94a3b8' : '#64748b', fontSize: '13px', marginTop: '4px' }}>
+        <div style={{ color: onDark ? '#94a3b8' : '#64748b', fontSize: '13px', marginTop: '4px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {subtitle || formatPrice(listing.price)}
         </div>
       </div>
@@ -54,6 +54,9 @@ const ListingCard = ({ listing, subtitle, onDark = false, to }) => {
     borderRadius: '14px',
     display: 'flex',
     gap: '12px',
+    maxWidth: '100%',
+    minHeight: '44px',
+    minWidth: 0,
     padding: '12px 14px',
     textDecoration: 'none',
   };
