@@ -28,17 +28,35 @@ const ListingCard = ({ listing, subtitle, onDark = false, to }) => {
         <div style={thumbStyle} />
       )}
       <div style={{ minWidth: 0 }}>
-        <div
-          style={{
-            color: onDark ? '#fff' : '#111827',
-            fontSize: '15px',
-            fontWeight: 700,
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          {listing.title}
+        <div style={{ alignItems: 'center', display: 'flex', gap: '7px' }}>
+          <span
+            style={{
+              color: onDark ? '#fff' : '#111827',
+              fontSize: '15px',
+              fontWeight: 700,
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {listing.title}
+          </span>
+          {listing.product_id && (
+            <span
+              style={{
+                background: onDark ? 'rgba(124, 58, 237, 0.25)' : '#ede9fe',
+                borderRadius: '5px',
+                color: onDark ? '#c4b5fd' : '#7c3aed',
+                fontSize: '10px',
+                fontWeight: 700,
+                flexShrink: 0,
+                letterSpacing: '0.03em',
+                padding: '2px 6px',
+              }}
+            >
+              {listing.product_id}
+            </span>
+          )}
         </div>
         <div style={{ color: onDark ? '#94a3b8' : '#64748b', fontSize: '13px', marginTop: '4px' }}>
           {subtitle || formatPrice(listing.price)}

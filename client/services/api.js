@@ -165,6 +165,20 @@ export async function removeFavorite(listingId) {
 }
 
 // ── Offers ────────────────────────────────────────────────────
+export async function startNegotiation(listingId, details) {
+  const payload = { listing_id: listingId };
+  if (details) {
+    if (details.amount != null) payload.amount = details.amount;
+    if (details.delivery) payload.delivery = details.delivery;
+    if (details.payment) payload.payment = details.payment;
+    if (details.installation != null) payload.installation = details.installation;
+  }
+  return apiFetch('/api/offers/start', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
 export async function createOffer(data) {
   return apiFetch('/api/offers', {
     method: 'POST',
@@ -174,6 +188,17 @@ export async function createOffer(data) {
 
 export async function getListingOffers(listingId) {
   return apiFetch(`/api/offers/listing/${listingId}`);
+}
+
+export async function getMyOfferForListing(listingId) {
+  return apiFetch(`/api/offers/listing/${listingId}/mine`);
+}
+
+export async function updateOffer(id, data) {
+  return apiFetch(`/api/offers/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  });
 }
 
 export async function updateOfferStatus(id, status) {
@@ -199,6 +224,24 @@ export async function counterOffer(id, amount, message) {
   return apiFetch(`/api/offers/${id}/counter`, {
     method: 'POST',
     body: JSON.stringify({ amount, message }),
+  });
+}
+
+export async function adminCounterOffer(id, amount) {
+  return adminApiFetch(`/api/offers/${id}/admin-counter`, {
+    method: 'POST',
+    body: JSON.stringify({ amount }),
+  });
+}
+
+export async function acceptCounterOffer(id) {
+  return apiFetch(`/api/offers/${id}/accept-counter`, { method: 'PATCH' });
+}
+
+export async function buyerCounterOffer(id, amount) {
+  return apiFetch(`/api/offers/${id}/buyer-counter`, {
+    method: 'POST',
+    body: JSON.stringify({ amount }),
   });
 }
 
@@ -370,12 +413,7 @@ export async function adminRejectOffer(id) {
   return adminFetch(`/api/offers/${id}/reject`, { method: 'PATCH' });
 }
 
-export async function adminCounterOffer(id, amount, message) {
-  return adminFetch(`/api/offers/${id}/counter`, {
-    method: 'POST',
-    body: JSON.stringify({ amount, message }),
-  });
-}
+// adminCounterOffer is defined above using adminApiFetch
 
 export async function adminGetQuickReplies(tabType) {
   return adminFetch(`/api/admin/quick-replies/${tabType}`);

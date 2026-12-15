@@ -58,6 +58,7 @@ const EXPECTED_TABLES = [
 // Critical columns that migrations add or that the app relies on
 const CRITICAL_COLUMNS = [
   { table: 'conversations', column: 'type',           note: 'Added by 003_conversation_type.sql — required for admin chat' },
+  { table: 'listings',      column: 'product_id',     note: 'Added by 004_product_id.sql — human-readable product identifier' },
   { table: 'listings',      column: 'is_certified',   note: 'Used by admin approve flow' },
   { table: 'listings',      column: 'views',          note: 'View counter' },
   { table: 'listings',      column: 'allow_meetup',   note: 'Delivery options' },

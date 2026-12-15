@@ -385,11 +385,20 @@ const UserPage = () => {
                   />
                 )}
                 <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: '15px', fontWeight: 700, marginBottom: '4px' }}>
-                    {item.title}
+                  <div style={{ alignItems: 'center', display: 'flex', gap: '8px', marginBottom: '4px' }}>
+                    <span style={{ fontSize: '15px', fontWeight: 700 }}>{item.title}</span>
+                    {item.ref_number && (
+                      <span style={{
+                        background: '#f1f5f9', borderRadius: '4px', color: '#475569',
+                        fontFamily: 'monospace', fontSize: '11px', fontWeight: 700, padding: '2px 6px',
+                      }}>{item.ref_number}</span>
+                    )}
                   </div>
                   <div style={{ color: '#64748b', fontSize: '13px' }}>
-                    {t('Your offer:')} HK${Number(item.amount).toLocaleString()} · {timeAgo(item.created_at, t)}
+                    {item.amount != null
+                      ? `${t('Your offer:')} HK$${Number(item.amount).toLocaleString()} · ${timeAgo(item.created_at, t)}`
+                      : `${t('Negotiating')} · ${timeAgo(item.created_at, t)}`
+                    }
                   </div>
                 </div>
                 <div style={{ color: '#111827', fontSize: '16px', fontWeight: 700, minWidth: '90px', textAlign: 'right' }}>

@@ -1,5 +1,18 @@
 import { getDb } from '../../database/connection';
 
+// 30-char alphabet excluding ambiguous characters (0/O/I/1/L)
+const PID_CHARS = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+const PID_LENGTH = 5;
+const PID_MAX_ATTEMPTS = 5;
+
+function generateProductId() {
+  let code = '';
+  for (let i = 0; i < PID_LENGTH; i++) {
+    code += PID_CHARS[Math.floor(Math.random() * PID_CHARS.length)];
+  }
+  return 'P-' + code;
+}
+
 export async function findAll(filters = {}) {
   const pool = await getDb();
   const conditions = [];
@@ -30,7 +43,7 @@ export async function findAll(filters = {}) {
     : '';
 
   const [rows] = await pool.query(
-    `SELECT l.id, l.title, l.gpu_model, l.brand, l.price, l.is_fixed_price,
+    `SELECT l.id, l.product_id, l.title, l.gpu_model, l.brand, l.price, l.is_fixed_price,
             l.\`condition\`, l.quantity, l.location, l.status, l.views,
             l.created_at, l.updated_at,
             u.display_name AS seller_name,
@@ -102,7 +115,21 @@ export async function create(data) {
       data.status || 'pending',
     ]
   );
-  return findById(result.insertId);
+
+  // Assign a random unique product_id (retry on collision)
+  const listingId = result.insertId;
+  for (let attempt = 0; attempt < PID_MAX_ATTEMPTS; attempt++) {
+    const pid = generateProductId();
+    try {
+      await pool.query('UPDATE listings SET product_id = ? WHERE id = ?', [pid, listingId]);
+      break;
+    } catch (err) {
+      if (err.code === 'ER_DUP_ENTRY' && attempt < PID_MAX_ATTEMPTS - 1) continue;
+      throw err;
+    }
+  }
+
+  return findById(listingId);
 }
 
 export async function update(id, data) {

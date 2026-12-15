@@ -12,7 +12,8 @@ import {
   adminGetMessages,
   adminSendMessage,
   adminMarkAsRead,
-
+  adminGetLatestOffer,
+  adminCounterOffer,
 } from '../services/api';
 import AdminHeader from '../components/AdminHeader';
 import AdminLogin from '../components/AdminLogin';
@@ -91,6 +92,7 @@ const AdminPage = () => {
   const [adminCounterInput, setAdminCounterInput] = useState('');
   const [adminCounterError, setAdminCounterError] = useState('');
   const [offerActionLoading, setOfferActionLoading] = useState(false);
+  const [threadOffer, setThreadOffer] = useState(null);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [activeAdminTab, setActiveAdminTab] = useState('All Product');
   const [search, setSearch] = useState('');
@@ -137,12 +139,19 @@ const AdminPage = () => {
       .catch((err) => setActionError(err.message || 'Failed to load messages'))
   ), []);
 
-  const openThreadById = useCallback((conversationId) => {
+  const openThreadById = useCallback((conversationId, listingId) => {
     setOpenThreadId(conversationId);
     setThreadMessages([]);
+    setThreadOffer(null);
     setAdminCounterInput('');
     setAdminCounterError('');
     setActionError('');
+    // Load offer for buyer conversations
+    if (listingId) {
+      adminGetLatestOffer(listingId)
+        .then((offer) => setThreadOffer(offer))
+        .catch(() => {});
+    }
     return loadThread(conversationId).then(() => {
       adminMarkAsRead(conversationId).then(loadConversations).catch(() => {});
     });
@@ -153,9 +162,10 @@ const AdminPage = () => {
     if (openThreadId === conv.id) {
       setOpenThreadId(null);
       setThreadMessages([]);
+      setThreadOffer(null);
       return;
     }
-    openThreadById(conv.id);
+    openThreadById(conv.id, conv.listing_id);
   };
 
   // From the product detail card: open (or create) that listing's thread and
@@ -179,12 +189,31 @@ const AdminPage = () => {
     const n = Number(adminCounterInput);
     if (isNaN(n) || n <= 0) { setAdminCounterError(t('Please enter a valid amount')); return; }
     setOfferActionLoading(true);
-    const msg = `${t('Admin Counter Offer')}: ${formatPrice(n)}`;
-    adminSendMessage(conv.id, msg)
-      .then(() => loadThread(conv.id))
-      .then(() => { setAdminCounterInput(''); })
-      .catch((err) => setActionError(err.message || 'Action failed'))
-      .finally(() => setOfferActionLoading(false));
+
+    // Use structured counter API if we have the offer, otherwise fall back to chat message
+    if (threadOffer && threadOffer.id) {
+      adminCounterOffer(threadOffer.id, n)
+        .then(() => loadThread(conv.id))
+        .then(() => { setAdminCounterInput(''); })
+        .catch((err) => setActionError(err.message || 'Action failed'))
+        .finally(() => setOfferActionLoading(false));
+    } else {
+      // Fallback: try to load offer first, then counter
+      adminGetLatestOffer(conv.listing_id)
+        .then((offer) => {
+          if (offer && offer.id) {
+            setThreadOffer(offer);
+            return adminCounterOffer(offer.id, n);
+          }
+          // No offer found — send as plain message
+          const msg = `${t('Admin Counter Offer')}: ${formatPrice(n)}`;
+          return adminSendMessage(conv.id, msg);
+        })
+        .then(() => loadThread(conv.id))
+        .then(() => { setAdminCounterInput(''); })
+        .catch((err) => setActionError(err.message || 'Action failed'))
+        .finally(() => setOfferActionLoading(false));
+    }
   };
 
   const adminTabs = ['All Product', 'Seller Messages', 'Buyer Messages', 'Logs'];
@@ -193,11 +222,12 @@ const AdminPage = () => {
   const sellerConversations = conversations.filter((c) => c.buyer_id === admin.id);
   const buyerConversations = conversations.filter((c) => c.seller_id === admin.id);
 
-  // Filter by title, seller, or listing id
+  // Filter by title, seller, listing id, or product_id
   const query = search.trim().toLowerCase();
   const visibleItems = query
     ? adminItems.filter((item) =>
         String(item.id) === query ||
+        (item.product_id || '').toLowerCase().includes(query) ||
         (item.title || '').toLowerCase().includes(query) ||
         (item.seller_name || '').toLowerCase().includes(query)
       )
@@ -378,8 +408,8 @@ const AdminPage = () => {
                         >
                           {item.title}
                         </button>
-                        <div style={{ color: '#64748b', fontSize: '12px', marginTop: '4px' }}>
-                          #{item.id}
+                        <div style={{ color: '#7c3aed', fontSize: '11px', fontWeight: 700, marginTop: '4px' }}>
+                          {item.product_id || `#${item.id}`}
                         </div>
                       </div>
                     </div>
@@ -489,6 +519,22 @@ const AdminPage = () => {
                       >
                         {conv.listing_title}
                       </span>
+                      {conv.listing_product_id && (
+                        <span
+                          style={{
+                            background: '#ede9fe',
+                            borderRadius: '6px',
+                            color: '#7c3aed',
+                            fontSize: '11px',
+                            fontWeight: 700,
+                            letterSpacing: '0.03em',
+                            padding: '3px 7px',
+                            flexShrink: 0,
+                          }}
+                        >
+                          {conv.listing_product_id}
+                        </span>
+                      )}
                       <StatusTag status={conv.listing_status} size="sm" />
                     </div>
                     <div style={{ color: '#64748b', fontSize: '13px', marginTop: '3px' }}>
@@ -547,8 +593,25 @@ const AdminPage = () => {
                             <div style={{ background: '#e2e8f0', borderRadius: '12px', flexShrink: 0, height: '90px', width: '90px' }} />
                           )}
                           <div style={{ flex: 1, minWidth: 0 }}>
-                            <div style={{ fontSize: '16px', fontWeight: 700, marginBottom: '4px' }}>
-                              {conv.listing_title}
+                            <div style={{ alignItems: 'center', display: 'flex', gap: '8px', marginBottom: '4px' }}>
+                              <span style={{ fontSize: '16px', fontWeight: 700 }}>
+                                {conv.listing_title}
+                              </span>
+                              {conv.listing_product_id && (
+                                <span
+                                  style={{
+                                    background: '#ede9fe',
+                                    borderRadius: '6px',
+                                    color: '#7c3aed',
+                                    fontSize: '11px',
+                                    fontWeight: 700,
+                                    letterSpacing: '0.03em',
+                                    padding: '3px 7px',
+                                  }}
+                                >
+                                  {conv.listing_product_id}
+                                </span>
+                              )}
                             </div>
                             <div style={{ color: '#7c3aed', fontSize: '17px', fontWeight: 700, marginBottom: '8px' }}>
                               {formatPrice(conv.listing_price)}
@@ -815,9 +878,26 @@ const AdminPage = () => {
                 }}
               />
               <div style={{ minWidth: 0 }}>
-                <h2 style={{ color: '#111827', fontSize: '22px', margin: '0 0 6px' }}>
-                  {t('Product Detail Card')}
-                </h2>
+                <div style={{ alignItems: 'center', display: 'flex', gap: '10px', marginBottom: '6px' }}>
+                  <h2 style={{ color: '#111827', fontSize: '22px', margin: 0 }}>
+                    {t('Product Detail Card')}
+                  </h2>
+                  {selectedProduct.product_id && (
+                    <span
+                      style={{
+                        background: '#ede9fe',
+                        borderRadius: '8px',
+                        color: '#7c3aed',
+                        fontSize: '13px',
+                        fontWeight: 700,
+                        letterSpacing: '0.03em',
+                        padding: '4px 10px',
+                      }}
+                    >
+                      {selectedProduct.product_id}
+                    </span>
+                  )}
+                </div>
                 <div style={{ color: '#64748b', fontSize: '14px' }}>
                   {t('View and edit this product information.')}
                 </div>

@@ -626,8 +626,25 @@ const HomePage = () => {
                   {item.title}
                 </div>
 
-                <div style={{ color: '#64748b', fontSize: '13px', marginTop: '8px' }}>
-                  {item.seller_name}
+                <div style={{ alignItems: 'center', display: 'flex', gap: '8px', marginTop: '8px' }}>
+                  {item.product_id && (
+                    <span
+                      style={{
+                        background: '#ede9fe',
+                        borderRadius: '6px',
+                        color: '#7c3aed',
+                        fontSize: '11px',
+                        fontWeight: 700,
+                        letterSpacing: '0.03em',
+                        padding: '3px 7px',
+                      }}
+                    >
+                      {item.product_id}
+                    </span>
+                  )}
+                  <span style={{ color: '#64748b', fontSize: '13px' }}>
+                    {item.seller_name}
+                  </span>
                 </div>
 
                 <div
