@@ -642,11 +642,28 @@ const HomePage = () => {
                   {item.title}
                 </div>
 
-                <div className="listing-seller" style={{ color: '#64748b', fontSize: '13px', marginTop: '8px' }}>
-                  {item.seller_name}
-                  {item.location ? (
-                    <span className="listing-seller-location" style={{ display: 'none' }}> · {item.location}</span>
-                  ) : null}
+                <div className="listing-seller" style={{ alignItems: 'center', color: '#64748b', display: 'flex', flexWrap: 'wrap', fontSize: '13px', gap: '8px', marginTop: '8px' }}>
+                  {item.product_id && (
+                    <span
+                      style={{
+                        background: '#ede9fe',
+                        borderRadius: '6px',
+                        color: '#7c3aed',
+                        fontSize: '11px',
+                        fontWeight: 700,
+                        letterSpacing: '0.03em',
+                        padding: '3px 7px',
+                      }}
+                    >
+                      {item.product_id}
+                    </span>
+                  )}
+                  <span>
+                    {item.seller_name}
+                    {item.location ? (
+                      <span className="listing-seller-location" style={{ display: 'none' }}> · {item.location}</span>
+                    ) : null}
+                  </span>
                 </div>
 
                 <div

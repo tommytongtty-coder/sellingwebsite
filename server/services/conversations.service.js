@@ -3,6 +3,10 @@ import * as messagesRepository from '../repositories/messages.repository';
 import * as usersRepository from '../repositories/users.repository';
 import * as listingsRepository from '../repositories/listings.repository';
 
+function buyerInquiry(productId) {
+  return `Inquiry about [${productId}]`;
+}
+
 export async function getConversations(userId) {
   return conversationsRepository.findByUserId(userId);
 }
@@ -56,12 +60,24 @@ export async function openBuyerAdminChat(listingId, buyerId) {
     err.status = 500;
     throw err;
   }
-  return conversationsRepository.create({
+  const conversation = await conversationsRepository.create({
     listing_id: listing.id,
     buyer_id: buyerId,
     seller_id: admin.id,
     type: 'admin_support',
   });
+
+  // Seed the greeting on a freshly opened thread
+  const existing = await messagesRepository.findByConversationId(conversation.id);
+  if (existing.length === 0) {
+    await messagesRepository.create({
+      conversation_id: conversation.id,
+      sender_id: buyerId,
+      body: buyerInquiry(listing.product_id),
+    });
+  }
+
+  return conversation;
 }
 
 export async function getMessages(conversationId) {

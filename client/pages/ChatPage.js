@@ -157,8 +157,25 @@ const ChatPage = () => {
                   />
                 )}
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: '16px', fontWeight: 700, marginBottom: '4px' }}>
-                    {conversation.listing_title}
+                  <div style={{ alignItems: 'center', display: 'flex', gap: '8px', marginBottom: '4px' }}>
+                    <span style={{ fontSize: '16px', fontWeight: 700 }}>
+                      {conversation.listing_title}
+                    </span>
+                    {conversation.listing_product_id && (
+                      <span
+                        style={{
+                          background: '#ede9fe',
+                          borderRadius: '6px',
+                          color: '#7c3aed',
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          letterSpacing: '0.03em',
+                          padding: '3px 7px',
+                        }}
+                      >
+                        {conversation.listing_product_id}
+                      </span>
+                    )}
                   </div>
                   <div style={{ color: '#7c3aed', fontSize: '18px', fontWeight: 700, marginBottom: '8px' }}>
                     {formatPrice(conversation.listing_price)}

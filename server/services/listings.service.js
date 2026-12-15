@@ -5,7 +5,9 @@ import * as usersRepository from '../repositories/users.repository';
 
 const VALID_CONDITIONS = ['new', 'like_new', 'used', 'open_box'];
 
-const SELLER_GREETING = 'Hi, I want to sell this product';
+function sellerGreeting(productId) {
+  return `Hi, I want to sell this product [${productId}]`;
+}
 
 function validateListingData(data) {
   const errors = [];
@@ -128,7 +130,7 @@ async function openAdminThread(listing, sellerId) {
     await messagesRepository.create({
       conversation_id: conversation.id,
       sender_id: sellerId,
-      body: SELLER_GREETING,
+      body: sellerGreeting(listing.product_id),
     });
   }
 

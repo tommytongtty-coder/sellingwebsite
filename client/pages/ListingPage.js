@@ -5,7 +5,8 @@ import { shell, card } from '../styles/globals';
 import SiteHeader from '../components/SiteHeader';
 import GpuThumb from '../components/GpuThumb';
 import { formatPrice } from '../components/ListingCard';
-import { getListing } from '../services/api';
+import { getListing, startNegotiation } from '../services/api';
+import { useAuth } from '../auth';
 import { useLanguage } from '../i18n';
 
 const STATUS_STYLE = {
@@ -58,6 +59,8 @@ const ListingPage = () => {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [activeImage, setActiveImage] = useState(0);
+  const { user } = useAuth();
+  const [startingNeg, setStartingNeg] = useState(false);
 
   // Offer / transaction state
   const [offerInput, setOfferInput] = useState('');     // live input value
@@ -484,23 +487,46 @@ const ListingPage = () => {
                 {/* Submit button */}
                 <button
                   type="button"
-                  onClick={() => history.push(`/negotiate/${id}`)}
+                  disabled={startingNeg}
+                  onClick={() => {
+                    if (!user) { history.push('/login'); return; }
+                    setStartingNeg(true);
+                    // Commit the latest typed price (in case buyer didn't press Enter)
+                    let finalAmount = savedOffer;
+                    if (offerInput && finalAmount == null) {
+                      const n = Number(offerInput);
+                      if (!isNaN(n) && n > 0 && n >= minOffer && n <= maxOffer) {
+                        finalAmount = n;
+                      }
+                    }
+                    const details = {
+                      amount: finalAmount,
+                      delivery,
+                      payment,
+                      installation,
+                    };
+                    startNegotiation(id, details)
+                      .then(() => history.push(`/negotiate/${id}`))
+                      .catch(() => history.push(`/negotiate/${id}`))
+                      .finally(() => setStartingNeg(false));
+                  }}
                   style={{
                     background: '#111827',
                     border: 0,
                     borderRadius: '12px',
                     color: '#fff',
-                    cursor: 'pointer',
+                    cursor: startingNeg ? 'default' : 'pointer',
                     fontFamily: 'inherit',
                     fontSize: '16px',
                     fontWeight: 700,
                     marginTop: '18px',
+                    opacity: startingNeg ? 0.7 : 1,
                     padding: '16px 0',
                     textAlign: 'center',
                     width: '100%',
                   }}
                 >
-                  {t('Make offer to seller')}
+                  {startingNeg ? t('Submitting...') : t('Make offer to seller')}
                 </button>
               </div>
           </div>

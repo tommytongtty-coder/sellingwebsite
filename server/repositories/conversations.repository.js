@@ -5,7 +5,7 @@ export async function findByUserId(userId) {
   const [rows] = await pool.query(
     `SELECT c.id, c.listing_id, c.buyer_id, c.seller_id, c.type, c.updated_at,
             l.title AS listing_title, l.price AS listing_price,
-            l.status AS listing_status,
+            l.status AS listing_status, l.product_id AS listing_product_id,
             (SELECT li.image_url FROM listing_images li
                WHERE li.listing_id = l.id AND li.is_cover = TRUE
                LIMIT 1) AS listing_cover,
@@ -37,7 +37,7 @@ export async function findById(id) {
   const pool = await getDb();
   const [rows] = await pool.query(
     `SELECT c.*, l.title AS listing_title, l.price AS listing_price,
-            l.status AS listing_status,
+            l.status AS listing_status, l.product_id AS listing_product_id,
             l.gpu_model AS listing_gpu_model, l.brand AS listing_brand,
             l.manufacturer AS listing_manufacturer, l.vram_gb AS listing_vram_gb,
             l.condition AS listing_condition, l.location AS listing_location,

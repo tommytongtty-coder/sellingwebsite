@@ -81,6 +81,7 @@ const AdminChatRoom = ({
     return conversations.filter((conv) =>
       nameOf(conv).toLowerCase().includes(q) ||
       (conv.listing_title || '').toLowerCase().includes(q) ||
+      (conv.listing_product_id || '').toLowerCase().includes(q) ||
       (conv.last_message_body || '').toLowerCase().includes(q)
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -155,7 +156,7 @@ const AdminChatRoom = ({
                   <span className="admin-chat-item-name">{nameOf(conv)}</span>
                   <span className="admin-chat-item-time">{formatListTime(conv.last_message_time)}</span>
                 </span>
-                <span className="admin-chat-item-listing">{conv.listing_title}</span>
+                <span className="admin-chat-item-listing">{conv.listing_title}{conv.listing_product_id ? ` · ${conv.listing_product_id}` : ''}</span>
                 <span className="admin-chat-item-preview">
                   {conv.last_message_body || t('No messages yet.')}
                 </span>
@@ -210,7 +211,7 @@ const AdminChatRoom = ({
                 <span className="admin-chat-product-thumb" aria-hidden="true" />
               )}
               <span className="admin-chat-product-main">
-                <span className="admin-chat-product-title">{selected.listing_title}</span>
+                <span className="admin-chat-product-title">{selected.listing_title}{selected.listing_product_id ? <span style={{ background: '#ede9fe', borderRadius: '6px', color: '#7c3aed', fontSize: '11px', fontWeight: 700, letterSpacing: '0.03em', marginLeft: '8px', padding: '3px 7px', verticalAlign: 'middle' }}>{selected.listing_product_id}</span> : null}</span>
                 <span className="admin-chat-product-price">{formatPrice(selected.listing_price)}</span>
               </span>
               <StatusTag status={selected.listing_status} size="sm" />
@@ -262,7 +263,7 @@ const AdminChatRoom = ({
                   <span className="admin-chat-product-thumb" aria-hidden="true" />
                 )}
                 <span className="admin-chat-product-main">
-                  <span className="admin-chat-product-title">{selected.listing_title}</span>
+                  <span className="admin-chat-product-title">{selected.listing_title}{selected.listing_product_id ? <span style={{ background: '#ede9fe', borderRadius: '6px', color: '#7c3aed', fontSize: '11px', fontWeight: 700, letterSpacing: '0.03em', marginLeft: '8px', padding: '3px 7px', verticalAlign: 'middle' }}>{selected.listing_product_id}</span> : null}</span>
                   <span className="admin-chat-product-price">{formatPrice(selected.listing_price)}</span>
                 </span>
               </a>

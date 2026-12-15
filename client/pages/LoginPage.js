@@ -85,16 +85,16 @@ const LoginPage = () => {
           <form onSubmit={handleSubmit} style={{ display: 'grid', gap: '14px' }}>
             <div>
               <label htmlFor="login-email" style={{ color: '#374151', display: 'block', fontSize: '14px', fontWeight: 600, marginBottom: '6px' }}>
-                Email
+                Email / Username
               </label>
               <input
                 id="login-email"
-                type="email"
-                placeholder="you@example.com"
+                type="text"
+                placeholder="you@example.com or username"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 style={inputStyle}
-                autoComplete="email"
+                autoComplete="username"
               />
             </div>
             <div>

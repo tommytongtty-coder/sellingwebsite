@@ -44,6 +44,7 @@ export async function getDb() {
       password: mysqlEnv.password,
       database: mysqlEnv.database,
       ssl: mysqlEnv.ssl,
+      charset: 'utf8mb4',
       waitForConnections: true,
       connectionLimit: 10,
     });

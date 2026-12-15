@@ -5,6 +5,7 @@ import { shell, card } from '../styles/globals';
 import Toggle from '../components/Toggle';
 import SiteHeader from '../components/SiteHeader';
 import { useAuth } from '../auth';
+import { useLanguage } from '../i18n';
 import { useCategories, createListing, uploadListingImages, publishListing } from '../services/api';
 
 const gpuModels = [
@@ -47,6 +48,7 @@ const inputStyle = {
 const SellPage = () => {
   const history = useHistory();
   const { user, loading: authLoading } = useAuth();
+  const { t } = useLanguage();
   const categories = useCategories();
 
   const [photoFiles, setPhotoFiles] = useState([]);   // actual File objects
@@ -96,13 +98,13 @@ const SellPage = () => {
   };
 
   const validate = () => {
-    if (photoFiles.length === 0) return 'Please add at least one photo';
-    if (!condition) return 'Please select a condition';
-    if (!title.trim()) return 'Title is required';
+    if (photoFiles.length === 0) return t('Please add at least one photo');
+    if (!condition) return t('Please select a condition');
+    if (!title.trim()) return t('Title is required');
     if (priceMode === 'For Sale') {
-      if (!price || Number(price) <= 0) return 'Please enter a valid price';
+      if (!price || Number(price) <= 0) return t('Please enter a valid price');
     }
-    if (!CONDITION_MAP[condition]) return 'Invalid condition selected';
+    if (!CONDITION_MAP[condition]) return t('Invalid condition selected');
     return null;
   };
 
@@ -200,10 +202,10 @@ const SellPage = () => {
               &#10003;
             </div>
             <h2 style={{ fontSize: '24px', fontWeight: 700, margin: '0 0 10px' }}>
-              Listing submitted!
+              {t('Listing submitted!')}
             </h2>
             <p style={{ color: '#64748b', fontSize: '15px', lineHeight: 1.6, margin: '0 0 28px' }}>
-              Your listing is now pending review. Once approved by an admin, it will appear on the marketplace.
+              {t('Your listing is now pending review. Once approved by an admin, it will appear on the marketplace.')}
             </p>
             <div className="sell-success-actions" style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
               <button
@@ -219,7 +221,7 @@ const SellPage = () => {
                   padding: '14px 28px',
                 }}
               >
-                View my listings
+                {t('View my listings')}
               </button>
               <button
                 onClick={() => { setSuccess(false); setPhotoFiles([]); setPhotoPreviews([]); setCondition(''); setTitle(''); setGpuModel(''); setBrand(''); setManufacturer(''); setVram(''); setDescription(''); setMultipleQty(false); setPriceMode('For Sale'); setPrice(''); setFixedPrice(false); setMeetup(false); setDelivery(false); }}
@@ -234,7 +236,7 @@ const SellPage = () => {
                   padding: '14px 28px',
                 }}
               >
-                List another GPU
+                {t('List another GPU')}
               </button>
             </div>
           </div>
@@ -258,13 +260,13 @@ const SellPage = () => {
       <div className="page-shell" style={{ ...shell, paddingBottom: '60px', paddingTop: '28px' }}>
         {/* Breadcrumb */}
         <div className="breadcrumb" style={{ color: '#7c3aed', fontSize: '13px', fontWeight: 700, marginBottom: '18px' }}>
-          <Link to="/" style={{ color: '#7c3aed', textDecoration: 'none' }}>Listings</Link>
-          {' / '}PC Parts{' / '}
-          <span style={{ color: '#111827' }}>Sell GPU</span>
+          <Link to="/" style={{ color: '#7c3aed', textDecoration: 'none' }}>{t('Listings')}</Link>
+          {' / '}{t('PC Parts')}{' / '}
+          <span style={{ color: '#111827' }}>{t('Sell GPU')}</span>
         </div>
 
         <h1 className="sell-title" style={{ fontSize: '32px', fontWeight: 700, margin: '0 0 28px' }}>
-          List your GPU
+          {t('List your GPU')}
         </h1>
 
         <div
@@ -329,12 +331,12 @@ const SellPage = () => {
                   padding: '12px 28px',
                 }}
               >
-                Select photos
+                {t('Select photos')}
               </button>
               <div style={{ color: '#64748b', fontSize: '13px', textAlign: 'center' }}>
-                or drag photos here
+                {t('or drag photos here')}
                 <br />
-                <span style={{ color: '#94a3b8', fontSize: '12px' }}>(Up to 10 photos)</span>
+                <span style={{ color: '#94a3b8', fontSize: '12px' }}>{t('(Up to 10 photos)')}</span>
               </div>
               <input
                 ref={fileInputRef}
@@ -420,7 +422,7 @@ const SellPage = () => {
                 textAlign: 'center',
               }}
             >
-              Tip: Re-arrange photos to change cover
+              {t('Tip: Re-arrange photos to change cover')}
             </div>
           </div>
 
@@ -430,7 +432,7 @@ const SellPage = () => {
             {/* Category */}
             <div className="sell-card" style={{ ...card, padding: '24px' }}>
               <div style={{ fontSize: '18px', fontWeight: 700, marginBottom: '16px' }}>
-                Category
+                {t('Category')}
               </div>
               <div
                 style={{
@@ -448,9 +450,9 @@ const SellPage = () => {
                 }}
               >
                 <div>
-                  <div>Graphics Cards</div>
+                  <div>{t('Graphics Cards')}</div>
                   <div style={{ color: '#64748b', fontSize: '12px', fontWeight: 400, marginTop: '3px' }}>
-                    in PC Parts &gt; Graphics Cards
+                    {t('in PC Parts > Graphics Cards')}
                   </div>
                 </div>
                 <span style={{ color: '#94a3b8', fontSize: '20px' }}>›</span>
@@ -460,10 +462,10 @@ const SellPage = () => {
             {/* Condition */}
             <div className="sell-card" style={{ ...card, padding: '24px' }}>
               <div style={{ fontSize: '18px', fontWeight: 700, marginBottom: '6px' }}>
-                Condition
+                {t('Condition')}
               </div>
               <div style={{ color: '#64748b', fontSize: '13px', marginBottom: '16px' }}>
-                Select the condition of your GPU
+                {t('Select the condition of your GPU')}
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
                 {['New', 'Like New', 'Used', 'Open Box'].map((c) => (
@@ -492,18 +494,18 @@ const SellPage = () => {
                 ))}
               </div>
               <div style={{ color: '#94a3b8', fontSize: '12px', marginTop: '14px' }}>
-                Tip: Add close-up photos to show defects, if any
+                {t('Tip: Add close-up photos to show defects, if any')}
               </div>
             </div>
 
             {/* Item details */}
             <div className="sell-card" style={{ ...card, padding: '24px' }}>
               <div style={{ fontSize: '18px', fontWeight: 700, marginBottom: '18px' }}>
-                Item details
+                {t('Item details')}
               </div>
               <div style={{ display: 'grid', gap: '14px' }}>
                 <input
-                  placeholder="Listing title  e.g. ASUS RTX 4070 Ti Super OC 16GB"
+                  placeholder={t('Listing title e.g. ASUS RTX 4070 Ti Super OC 16GB')}
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   style={inputStyle}
@@ -520,7 +522,7 @@ const SellPage = () => {
                     cursor: 'pointer',
                   }}
                 >
-                  <option value="" disabled>GPU Model</option>
+                  <option value="" disabled>{t('GPU Model')}</option>
                   {gpuModels.map((m) => (
                     <option key={m} value={m}>{m}</option>
                   ))}
@@ -539,7 +541,7 @@ const SellPage = () => {
                       fontSize: '14px',
                     }}
                   >
-                    <option value="" disabled>Brand (GPU Chip)</option>
+                    <option value="" disabled>{t('Brand (GPU Chip)')}</option>
                     <option value="NVIDIA">NVIDIA</option>
                     <option value="AMD">AMD</option>
                     <option value="Intel">Intel</option>
@@ -557,7 +559,7 @@ const SellPage = () => {
                       fontSize: '14px',
                     }}
                   >
-                    <option value="" disabled>VRAM</option>
+                    <option value="" disabled>{t('VRAM')}</option>
                     {['8GB', '10GB', '12GB', '16GB', '20GB', '24GB', '32GB'].map((v) => (
                       <option key={v} value={v}>{v}</option>
                     ))}
@@ -575,14 +577,14 @@ const SellPage = () => {
                     cursor: 'pointer',
                   }}
                 >
-                  <option value="" disabled>Card Manufacturer</option>
+                  <option value="" disabled>{t('Card Manufacturer')}</option>
                   {['ASUS', 'MSI', 'Gigabyte', 'Sapphire', 'EVGA', 'PNY', 'Zotac', 'PowerColor', 'XFX', 'Palit', 'Other'].map((m) => (
                     <option key={m} value={m}>{m}</option>
                   ))}
                 </select>
 
                 <textarea
-                  placeholder="Description (Optional)"
+                  placeholder={t('Description (Optional)')}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   rows={4}
@@ -617,10 +619,10 @@ const SellPage = () => {
                   />
                   <div>
                     <div style={{ fontSize: '14px', fontWeight: 600 }}>
-                      I have more than one of the same item
+                      {t('I have more than one of the same item')}
                     </div>
                     <div style={{ color: '#64748b', fontSize: '12px', marginTop: '3px' }}>
-                      Don&apos;t mark listing as reserved when I accept an offer
+                      {t("Don't mark listing as reserved when I accept an offer")}
                     </div>
                   </div>
                 </label>
@@ -637,14 +639,16 @@ const SellPage = () => {
                   marginBottom: '18px',
                 }}
               >
-                <div style={{ fontSize: '18px', fontWeight: 700 }}>Price</div>
+                <div style={{ fontSize: '18px', fontWeight: 700 }}>{t('Price')}</div>
                 <span style={{ color: '#8b5cf6', cursor: 'pointer', fontSize: '13px', fontWeight: 600 }}>
-                  How suggestions work ›
+                  {t('How suggestions work')} ›
                 </span>
               </div>
 
               <div style={{ display: 'flex', gap: '10px', marginBottom: '22px' }}>
-                {['For Sale', 'For Free'].map((mode) => (
+                {['For Sale', 'For Free'].map((mode) => {
+                  const label = mode === 'For Sale' ? t('For Sale') : t('For Free');
+                  return (
                   <span
                     className="sell-pill"
                     key={mode}
@@ -668,9 +672,10 @@ const SellPage = () => {
                       transition: 'all 0.15s',
                     }}
                   >
-                    {mode}
+                    {label}
                   </span>
-                ))}
+                  );
+                })}
               </div>
 
               {priceMode === 'For Sale' && (
@@ -697,7 +702,7 @@ const SellPage = () => {
                     type="number"
                     inputMode="decimal"
                     className="sell-price-input"
-                    placeholder="Price of your listing"
+                    placeholder={t('Price of your listing')}
                     value={price}
                     onChange={(e) => setPrice(e.target.value)}
                     style={{
@@ -715,9 +720,9 @@ const SellPage = () => {
 
               <div style={{ alignItems: 'center', display: 'flex', justifyContent: 'space-between' }}>
                 <div>
-                  <div style={{ fontSize: '15px', fontWeight: 700 }}>Fixed price</div>
+                  <div style={{ fontSize: '15px', fontWeight: 700 }}>{t('Fixed price')}</div>
                   <div style={{ color: '#64748b', fontSize: '12px', marginTop: '4px' }}>
-                    Buyers can only make an offer at your listed price
+                    {t('Buyers can only make an offer at your listed price')}
                   </div>
                 </div>
                 <Toggle checked={fixedPrice} onChange={setFixedPrice} label="Fixed price" />
@@ -727,7 +732,7 @@ const SellPage = () => {
             {/* Deal methods */}
             <div className="sell-card" style={{ ...card, padding: '24px' }}>
               <div style={{ fontSize: '18px', fontWeight: 700, marginBottom: '18px' }}>
-                Deal methods
+                {t('Deal methods')}
               </div>
 
               <div
@@ -740,12 +745,12 @@ const SellPage = () => {
                   paddingBottom: '16px',
                 }}
               >
-                <div style={{ fontSize: '15px', fontWeight: 600 }}>Meet-up</div>
+                <div style={{ fontSize: '15px', fontWeight: 600 }}>{t('Meet-up')}</div>
                 <Toggle checked={meetup} onChange={setMeetup} label="Meet-up" />
               </div>
 
               <div style={{ alignItems: 'center', display: 'flex', justifyContent: 'space-between' }}>
-                <div style={{ fontSize: '15px', fontWeight: 600 }}>Delivery</div>
+                <div style={{ fontSize: '15px', fontWeight: 600 }}>{t('Delivery')}</div>
                 <Toggle checked={delivery} onChange={setDelivery} label="Delivery" />
               </div>
             </div>
@@ -785,11 +790,11 @@ const SellPage = () => {
                 }}
               >
                 {submitting
-                  ? submitStep === 'creating' ? 'Creating listing...'
-                    : submitStep === 'uploading' ? 'Uploading photos...'
-                    : submitStep === 'publishing' ? 'Publishing...'
-                    : 'Submitting...'
-                  : 'List now'}
+                  ? submitStep === 'creating' ? t('Creating listing...')
+                    : submitStep === 'uploading' ? t('Uploading photos...')
+                    : submitStep === 'publishing' ? t('Publishing...')
+                    : t('Submitting...')
+                  : t('List now')}
               </button>
             </div>
 
