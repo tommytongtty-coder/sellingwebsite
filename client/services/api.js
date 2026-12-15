@@ -228,7 +228,7 @@ export async function counterOffer(id, amount, message) {
 }
 
 export async function adminCounterOffer(id, amount) {
-  return adminApiFetch(`/api/offers/${id}/admin-counter`, {
+  return adminFetch(`/api/offers/${id}/admin-counter`, {
     method: 'POST',
     body: JSON.stringify({ amount }),
   });
@@ -412,8 +412,6 @@ export async function adminAcceptOffer(id) {
 export async function adminRejectOffer(id) {
   return adminFetch(`/api/offers/${id}/reject`, { method: 'PATCH' });
 }
-
-// adminCounterOffer is defined above using adminApiFetch
 
 export async function adminGetQuickReplies(tabType) {
   return adminFetch(`/api/admin/quick-replies/${tabType}`);
