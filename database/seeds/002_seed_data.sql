@@ -100,20 +100,22 @@ INSERT IGNORE INTO offers (id, listing_id, buyer_id, amount, message, status) VA
   (4, 4, 9, 1000.00, 'Can do HK$1,000 cash, pickup today.',                  'rejected');
 
 -- ── Conversations ────────────────────────────────────────────
-INSERT IGNORE INTO conversations (id, listing_id, buyer_id, seller_id) VALUES
-  (1, 5, 8, 6),
-  (2, 1, 8, 2),
-  (3, 4, 9, 5);
+-- Admin-only threads: buyers and sellers only ever talk to the shop
+-- admin (user 1), never directly to each other.
+INSERT IGNORE INTO conversations (id, listing_id, buyer_id, seller_id, type) VALUES
+  (1, 5, 8, 1, 'admin_support'),
+  (2, 1, 1, 2, 'admin_support'),
+  (3, 4, 9, 1, 'admin_support');
 
 -- ── Messages ─────────────────────────────────────────────────
 INSERT IGNORE INTO messages (id, conversation_id, sender_id, body, is_read) VALUES
   (1, 1, 8, 'Hi, is the RTX 5060 Ti still available?',                            TRUE),
-  (2, 1, 6, 'Yes it is! Are you interested?',                                      TRUE),
+  (2, 1, 1, 'Yes it is! Are you interested?',                                      TRUE),
   (3, 1, 8, 'Can you do HK$3,100? I can meet at Mong Kok MTR.',                   TRUE),
-  (4, 1, 6, 'Sure, I can do HK$3,100. Meet at Mong Kok MTR?',                     FALSE),
-  (5, 2, 8, 'Is the RTX 4070 Super still available?',                              FALSE),
+  (4, 1, 1, 'Sure, I can do HK$3,100. Meet at Mong Kok MTR?',                     FALSE),
+  (5, 2, 2, 'Hi, I want to sell this product [P-10001]',                              FALSE),
   (6, 3, 9, 'Hi, interested in the GTX 1080 Ti. Can I pick up today at Tsuen Wan?', TRUE),
-  (7, 3, 5, 'Sure! Im free after 6pm at Tsuen Wan MTR exit A.',                    TRUE),
+  (7, 3, 1, 'Sure! Im free after 6pm at Tsuen Wan MTR exit A.',                    TRUE),
   (8, 3, 9, 'Thanks for the purchase! Let me know when you test it.',               FALSE);
 
 -- ── Reports ──────────────────────────────────────────────────
@@ -124,3 +126,10 @@ INSERT IGNORE INTO reports (id, reporter_id, target_listing_id, target_user_id, 
 INSERT IGNORE INTO admin_logs (id, admin_id, action, target_table, target_id, old_value, new_value) VALUES
   (1, 1, 'approve_listing', 'listings', 1, '{"status":"pending"}', '{"status":"active"}'),
   (2, 1, 'approve_listing', 'listings', 3, '{"status":"pending"}', '{"status":"active"}');
+
+-- ── Buy-in state ─────────────────────────────────────────────
+-- Seed listings are already shop stock (migration 007 runs before
+-- seeding, so its backfill cannot see them): mark active ones owned
+-- so they can be sold / ordered (Point 2 requires active + owned).
+UPDATE listings SET buyin_status = 'owned', buyin_ask_price = COALESCE(buyin_ask_price, price)
+ WHERE status IN ('active', 'sold') AND buyin_status = 'none';

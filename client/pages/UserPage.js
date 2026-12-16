@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Link, Redirect, useHistory } from 'react-router-dom';
+import { Link, Redirect, useHistory, useLocation } from 'react-router-dom';
 
 import { shell, card } from '../styles/globals';
 import SiteHeader from '../components/SiteHeader';
 import { useAuth } from '../auth';
 import { useLanguage } from '../i18n';
-import { getMyListings, getMyFavorites, getMyOffers, openAdminChat } from '../services/api';
+import { getMyListings, getMyFavorites, getMyOffers, getMyOrders, openAdminChat, sellerAcceptBuyin, sellerRejectBuyin } from '../services/api';
+import { BuyerOrderCard, normalizeOrders } from '../components/OrderCards';
 
 const STATUS_STYLE = {
   active:   { color: '#10b981', bg: '#d1fae5', label: 'Active' },
@@ -49,8 +50,17 @@ const UserPage = () => {
   const { user, loading: authLoading } = useAuth();
   const { t } = useLanguage();
   const history = useHistory();
-  const [activeTab, setActiveTab] = useState('Selling');
-  const tabs = ['Selling', 'Buying', 'Favorites'];
+  const location = useLocation();
+  const queryTab = new URLSearchParams(location.search).get('tab');
+  const [activeTab, setActiveTab] = useState(
+    ['Selling', 'Buying', 'Orders', 'Favorites'].includes(queryTab) ? queryTab : 'Selling'
+  );
+  const tabs = ['Selling', 'Buying', 'Orders', 'Favorites', 'Chat'];
+
+  // Deep link support, e.g. /user?tab=Orders after accepting a counter offer
+  useEffect(() => {
+    if (['Selling', 'Buying', 'Orders', 'Favorites'].includes(queryTab)) setActiveTab(queryTab);
+  }, [queryTab]);
 
   const [sellingItems, setSellingItems] = useState([]);
   const [buyingItems, setBuyingItems] = useState([]);
@@ -58,6 +68,11 @@ const UserPage = () => {
   const [loadingSelling, setLoadingSelling] = useState(true);
   const [loadingBuying, setLoadingBuying] = useState(true);
   const [loadingFavs, setLoadingFavs] = useState(true);
+  const [orders, setOrders] = useState([]);
+  const [loadingOrders, setLoadingOrders] = useState(false);
+  const [ordersError, setOrdersError] = useState('');
+  const [buyinBusyId, setBuyinBusyId] = useState(null);
+  const [buyinError, setBuyinError] = useState('');
 
   useEffect(() => {
     if (!user) return;
@@ -76,6 +91,20 @@ const UserPage = () => {
       .catch(() => setFavoriteItems([]))
       .finally(() => setLoadingFavs(false));
   }, [user]);
+
+  // Only the buyer's own orders (server scopes /mine to the signed-in buyer)
+  const loadOrders = () => {
+    setLoadingOrders(true);
+    return getMyOrders()
+      .then((rows) => { setOrders(normalizeOrders(rows)); setOrdersError(''); })
+      .catch((err) => setOrdersError(err.message || '載入訂單失敗，請再試一次'))
+      .finally(() => setLoadingOrders(false));
+  };
+
+  useEffect(() => {
+    if (user && activeTab === 'Orders') loadOrders();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, activeTab]);
 
   // Open or get the admin chat for a listing, then navigate to it
   const goToAdminChat = (listingId) => {
@@ -185,7 +214,7 @@ const UserPage = () => {
               className="user-tab"
               aria-label={tab === 'Favorites' ? t('Favorites') : undefined}
               key={tab}
-              onClick={() => setActiveTab(tab)}
+              onClick={() => (tab === 'Chat' ? history.push('/chat') : setActiveTab(tab))}
               style={{
                 alignItems: 'center',
                 background: 'none',
@@ -265,6 +294,7 @@ const UserPage = () => {
               </div>
             )}
 
+            {buyinError && (<div role="alert" style={{background:'#fef2f2',border:'1px solid #fecaca',borderRadius:'12px',color:'#b91c1c',fontSize:'14px',padding:'12px 16px'}}>{buyinError}</div>)}
             {sellingItems.map((item) => {
               const st = STATUS_STYLE[item.status] || STATUS_STYLE.draft;
               return (
@@ -310,12 +340,24 @@ const UserPage = () => {
                       {item.title}
                     </div>
                     <div style={{ color: '#64748b', fontSize: '13px' }}>
-                      {formatCondition(item.condition)} · {timeAgo(item.created_at, t)}
+                      {formatCondition(item.condition)} · {timeAgo(item.created_at, t)}{item.buyin_status && item.buyin_status!=='none' ? ` · 買入:${{countered:'店長已還價',rejected:'你已拒絕',accepted:'已接受等交貨',received:'店舖已收貨',owned:'已結算歸店舖'}[item.buyin_status]||item.buyin_status}` : ''}{item.buyin_status==='countered' ? ` 店長出價 HK$${Number(item.buyin_counter_price).toLocaleString()}` : ''}{item.buyin_seller_payout ? ` · 成交 HK$${Number(item.buyin_agreed_price).toLocaleString()} − 平台費 HK$${Number(item.buyin_platform_fee).toLocaleString()} = 結算 HK$${Number(item.buyin_seller_payout).toLocaleString()}` : ''}
                     </div>
                   </div>
                   <div className="user-item-price" style={{ color: '#111827', fontSize: '16px', fontWeight: 700, minWidth: '90px', textAlign: 'right' }}>
                     {formatPrice(item.price)}
                   </div>
+                  {item.buyin_status === 'countered' && (
+                    <div className="user-buyin-actions" style={{display:'flex',gap:'8px',flexShrink:0}}>
+                      <button type="button" disabled={buyinBusyId===item.id} style={{background:'#7c3aed',border:0,borderRadius:'999px',color:'#fff',cursor:'pointer',fontWeight:700,minHeight:'44px',padding:'8px 14px',whiteSpace:'nowrap',opacity:buyinBusyId===item.id?0.6:1}}
+                        onClick={(e)=>{e.stopPropagation(); if(!window.confirm(`接受店長買入價 HK$${Number(item.buyin_counter_price).toLocaleString()}？接受後請交貨俾店舖。`))return; setBuyinBusyId(item.id); setBuyinError(''); sellerAcceptBuyin(item.id).then(()=>getMyListings().then(setSellingItems)).catch(err=>setBuyinError(err.message)).finally(()=>setBuyinBusyId(null));}}>
+                        接受買入價
+                      </button>
+                      <button type="button" disabled={buyinBusyId===item.id} style={{background:'#fff',border:'1px solid #dc2626',borderRadius:'999px',color:'#dc2626',cursor:'pointer',fontWeight:700,minHeight:'44px',padding:'8px 14px',whiteSpace:'nowrap',opacity:buyinBusyId===item.id?0.6:1}}
+                        onClick={(e)=>{e.stopPropagation(); setBuyinBusyId(item.id); setBuyinError(''); sellerRejectBuyin(item.id).then(()=>getMyListings().then(setSellingItems)).catch(err=>setBuyinError(err.message)).finally(()=>setBuyinBusyId(null));}}>
+                        拒絕
+                      </button>
+                    </div>
+                  )}
                   <span
                     className="user-item-badge"
                     style={{
@@ -429,6 +471,36 @@ const UserPage = () => {
                   {item.offer_status}
                 </span>
               </div>
+            ))}
+          </div>
+        )}
+
+        {/* Orders tab (buyer's own orders only) */}
+        {activeTab === 'Orders' && (
+          <div style={{ display: 'grid', gap: '14px', minWidth: 0 }}>
+            <div style={{ fontSize: '16px', fontWeight: 700 }}>我的訂單 ({orders.length})</div>
+            {loadingOrders && orders.length === 0 && (
+              <div style={{ color: '#64748b', fontSize: '14px', padding: '20px', textAlign: 'center' }}>
+                正在載入訂單…
+              </div>
+            )}
+            {ordersError && (
+              <div role="alert" style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '12px', color: '#b91c1c', fontSize: '14px', fontWeight: 600, overflowWrap: 'anywhere', padding: '12px 16px' }}>
+                {ordersError}
+                <button type="button" onClick={loadOrders} style={{ background: 'none', border: 0, color: '#7c3aed', cursor: 'pointer', fontFamily: 'inherit', fontSize: '14px', fontWeight: 700, marginLeft: '10px', minHeight: '44px', padding: '6px 8px' }}>
+                  再試一次
+                </button>
+              </div>
+            )}
+            {!loadingOrders && !ordersError && orders.length === 0 && (
+              <div className="user-empty-card" style={{ ...card, padding: '40px', textAlign: 'center' }}>
+                <div style={{ color: '#94a3b8', fontSize: '15px' }}>
+                  暫時未有訂單。接受店長還價後，訂單會喺呢度顯示。
+                </div>
+              </div>
+            )}
+            {orders.map((order) => (
+              <BuyerOrderCard key={order.id} order={order} onChanged={loadOrders} />
             ))}
           </div>
         )}

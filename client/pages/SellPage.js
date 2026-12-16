@@ -702,7 +702,7 @@ const SellPage = () => {
                     type="number"
                     inputMode="decimal"
                     className="sell-price-input"
-                    placeholder={t('Price of your listing')}
+                    placeholder={t('Your asking price to the shop')}
                     value={price}
                     onChange={(e) => setPrice(e.target.value)}
                     style={{
@@ -722,7 +722,7 @@ const SellPage = () => {
                 <div>
                   <div style={{ fontSize: '15px', fontWeight: 700 }}>{t('Fixed price')}</div>
                   <div style={{ color: '#64748b', fontSize: '12px', marginTop: '4px' }}>
-                    {t('Buyers can only make an offer at your listed price')}
+                    {t('The shop admin will counter your asking price; you accept or reject before handing over the item')}
                   </div>
                 </div>
                 <Toggle checked={fixedPrice} onChange={setFixedPrice} label="Fixed price" />

@@ -2,18 +2,14 @@ import * as offersRepository from '../repositories/offers.repository';
 import * as conversationsService from './conversations.service';
 import * as usersRepository from '../repositories/users.repository';
 import * as listingsRepository from '../repositories/listings.repository';
+import * as ordersService from './orders.service';
+import { calculateFees } from './fees.service';
+import { notify, notifyAdmin } from './notifications.service';
+const ADMIN_PATH = '/console-a7f3d9e2b4';
 
-// ── Shared fee calculation (used by both backend and can be mirrored on frontend) ──
-
-export function calculateFees({ amount, payment, installation }) {
-  const price = Number(amount) || 0;
-  const platformFee = Math.round(price * 0.02 * 100) / 100;
-  const paymentFee = payment === 'credit_card' ? Math.round(price * 0.05 * 100) / 100 : 0;
-  const installFee = installation ? 200 : 0;
-  const shippingFee = 0;
-  const total = price + platformFee + paymentFee + installFee + shippingFee;
-  return { platformFee, paymentFee, installFee, shippingFee, total };
-}
+// Shared fee calculation lives in fees.service (avoids a circular
+// import with orders.service); re-exported for existing callers.
+export { calculateFees };
 
 // ── Helper: format price or show placeholder ──
 function fmtPrice(amount) {
@@ -23,20 +19,12 @@ function fmtPrice(amount) {
 
 // ── Basic queries ──
 
-export async function getOffersForListing(listingId) {
-  return offersRepository.findByListingId(listingId);
-}
-
 export async function getOffersByBuyer(buyerId) {
   return offersRepository.findByBuyerId(buyerId);
 }
 
 export async function getOfferById(id) {
   return offersRepository.findById(id);
-}
-
-export async function getLatestOffer(listingId) {
-  return offersRepository.findLatestByListingId(listingId);
 }
 
 export async function getMyOfferForListing(buyerId, listingId) {
@@ -59,10 +47,6 @@ export async function getMyOfferForListing(buyerId, listingId) {
 
 export async function getOfferEvents(offerId) {
   return offersRepository.getEvents(offerId);
-}
-
-export async function updateOfferStatus(id, status) {
-  return offersRepository.updateStatus(id, status);
 }
 
 // ── Start negotiation (one-click from ListingPage) ──
@@ -131,6 +115,9 @@ export async function startNegotiation(listingId, buyerId, details) {
   const message = await conversationsService.sendMessage({
     conversation_id: conv.id, sender_id: buyerId, body: lines.join('\n'),
   });
+  await notifyAdmin({ type: 'offer_new', title: '買家新出價',
+    body: `${listing.title}${offerAmount != null ? ' · ' + fmtPrice(offerAmount) : ''}`,
+    link: `${ADMIN_PATH}?tab=Buyer%20Messages` });
 
   return { offer, message, conversation_id: conv.id, created: true };
 }
@@ -184,6 +171,9 @@ export async function createOfferWithNotification({ listing_id, buyer_id, amount
   const message = await conversationsService.sendMessage({
     conversation_id: conv.id, sender_id: buyer_id, body: msgBody,
   });
+  await notifyAdmin({ type: 'offer_new', title: '買家新出價',
+    body: `${listing ? listing.title : ''} · ${fmtPrice(amount)}`,
+    link: `${ADMIN_PATH}?tab=Buyer%20Messages` });
 
   return { offer, message, conversation_id: conv.id };
 }
@@ -274,6 +264,8 @@ export async function updateOfferWithNotification(offerId, buyerId, updates) {
   const message = await conversationsService.sendMessage({
     conversation_id: conv.id, sender_id: buyerId, body: lines.join('\n'),
   });
+  await notifyAdmin({ type: 'offer_update', title: '買家更新出價',
+    body: offer.ref_number, link: `${ADMIN_PATH}?tab=Buyer%20Messages` });
 
   return { offer: updated, message, changes };
 }
@@ -296,6 +288,8 @@ export async function adminCounterWithNotification(offerId, adminId, amount) {
   const message = await conversationsService.sendMessage({
     conversation_id: conv.id, sender_id: adminId, body: msgBody,
   });
+  await notify(offer.buyer_id, { type: 'offer_counter', title: '店長還價',
+    body: `${offer.ref_number} · ${fmtPrice(amount)}`, link: `/chat/${conv.id}` });
 
   return { offer: await offersRepository.findById(offerId), message };
 }
@@ -307,11 +301,21 @@ export async function acceptCounterOffer(offerId, buyerId) {
   if (!offer) { const err = new Error('Offer not found'); err.status = 404; throw err; }
   if (offer.buyer_id !== buyerId) { const err = new Error('Not your offer'); err.status = 403; throw err; }
 
+  // Idempotent: already accepted with an order -> return it as-is,
+  // no duplicate event or chat message.
+  const existingOrder = await ordersService.getOrderByOfferId(offerId);
+  if (existingOrder) return { offer, order: existingOrder, message: null, created: false };
+
   const counter = await offersRepository.getLatestCounter(offerId);
   if (!counter) { const err = new Error('No counter-offer to accept'); err.status = 400; throw err; }
 
   const counterData = typeof counter.data === 'string' ? JSON.parse(counter.data) : counter.data;
   const counterAmount = counterData.amount;
+
+  // Create the order first: if the listing is not shop-owned/active
+  // or another buyer already has an order for it, this throws 409
+  // and the offer is left untouched.
+  const { order } = await ordersService.createFromAcceptedOffer(offer, counterAmount);
 
   // Update offer with accepted price
   const updated = await offersRepository.update(offerId, {
@@ -319,9 +323,9 @@ export async function acceptCounterOffer(offerId, buyerId) {
     status: 'accepted',
   });
 
-  // Record event
+  // Record event (manual payment: no credit-card fee, matches order)
   const fees = calculateFees({
-    amount: counterAmount, payment: offer.payment, installation: offer.installation,
+    amount: counterAmount, installation: offer.installation,
   });
   await offersRepository.createEvent(offerId, 'accept', buyerId, {
     accepted_amount: counterAmount, fees,
@@ -334,7 +338,7 @@ export async function acceptCounterOffer(offerId, buyerId) {
     conversation_id: conv.id, sender_id: buyerId, body: msgBody,
   });
 
-  return { offer: updated, message };
+  return { offer: updated, message, order };
 }
 
 // ── Buyer counter (after admin counter) ──
@@ -357,36 +361,11 @@ export async function buyerCounterOffer(offerId, buyerId, amount) {
   const message = await conversationsService.sendMessage({
     conversation_id: conv.id, sender_id: buyerId, body: msgBody,
   });
+  await notifyAdmin({ type: 'offer_counter', title: '買家還價',
+    body: `${offer.ref_number} · ${fmtPrice(amount)}`,
+    link: `${ADMIN_PATH}?tab=Buyer%20Messages` });
 
   return { offer: updated, message };
 }
 
-// Legacy methods kept for compatibility
-export async function createOffer({ listing_id, buyer_id, offered_by, amount, message }) {
-  return offersRepository.create({ listing_id, buyer_id, offered_by, amount, message });
-}
 
-export async function acceptOffer(id) {
-  return offersRepository.updateStatus(id, 'accepted');
-}
-
-export async function rejectOffer(id) {
-  return offersRepository.updateStatus(id, 'rejected');
-}
-
-export async function counterOffer(originalOfferId, userId, amount, message) {
-  const original = await offersRepository.findById(originalOfferId);
-  if (!original) {
-    const err = new Error('Offer not found');
-    err.status = 404;
-    throw err;
-  }
-  await offersRepository.updateStatus(originalOfferId, 'countered');
-  return offersRepository.create({
-    listing_id: original.listing_id,
-    buyer_id: original.buyer_id,
-    offered_by: userId,
-    amount,
-    message,
-  });
-}

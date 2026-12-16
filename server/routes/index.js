@@ -8,6 +8,9 @@ import offersRoutes from './offers.routes';
 import conversationsRoutes from './conversations.routes';
 import reportsRoutes from './reports.routes';
 import adminRoutes from './admin.routes';
+import buyinRoutes from './buyin.routes';
+import ordersRoutes from './orders.routes';
+import notificationsRoutes from './notifications.routes';
 
 const router = Router();
 
@@ -28,5 +31,8 @@ router.use('/offers', offersRoutes);
 router.use('/conversations', conversationsRoutes);
 router.use('/reports', reportsRoutes);
 router.use('/admin', adminRoutes);
+router.use('/buyin', buyinRoutes);
+router.use('/orders', ordersRoutes);
+router.use('/notifications', notificationsRoutes);
 
 export default router;

@@ -4,6 +4,7 @@ import { shell } from '../styles/globals';
 import { useLanguage } from '../i18n';
 import { useAuth } from '../auth';
 import { LanguageMenu, AccountMenu } from './headerMenus';
+import NotificationBell from './NotificationBell';
 
 const SiteHeader = () => {
   const { t } = useLanguage();
@@ -84,7 +85,7 @@ const SiteHeader = () => {
           }}
         >
           <input
-            placeholder={t('Search GPUs, parts, or sellers')}
+            placeholder={t('Search GPUs or parts')}
             style={{
               background: 'transparent',
               border: 0,
@@ -128,6 +129,7 @@ const SiteHeader = () => {
           }}
         >
           <LanguageMenu />
+          {user && <NotificationBell />}
           {user ? (
             <AccountMenu items={[{ key: 'listings', label: t('My listings'), to: '/user' }]} />
           ) : (

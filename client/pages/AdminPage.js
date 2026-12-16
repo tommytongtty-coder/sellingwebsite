@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 
 import { shell, card } from '../styles/globals';
 import {
@@ -14,7 +15,12 @@ import {
   adminMarkAsRead,
   adminGetLatestOffer,
   adminCounterOffer,
+  adminCounterBuyin,
+  adminReceiveBuyin,
+  adminPaySeller,
+  adminGetOrders,
 } from '../services/api';
+import { AdminOrderCard, normalizeOrders } from '../components/OrderCards';
 import AdminHeader from '../components/AdminHeader';
 import AdminLogin from '../components/AdminLogin';
 import StatusTag from '../components/StatusTag';
@@ -81,7 +87,10 @@ function formatCondition(c) {
   return map[c] || c;
 }
 
+const ADMIN_TABS = ['All Product', 'Seller Messages', 'Buyer Messages', 'Orders', 'Logs'];
+
 const AdminPage = () => {
+  const location = useLocation();
   const { admin, loading: adminLoading, signIn, signOut } = useAdminAuth();
   const [adminItems, setAdminItems] = useState([]);
   const [logs, setLogs] = useState([]);
@@ -93,12 +102,32 @@ const AdminPage = () => {
   const [offerActionLoading, setOfferActionLoading] = useState(false);
   const [threadOffer, setThreadOffer] = useState(null);
   const [selectedProduct, setSelectedProduct] = useState(null);
-  const [activeAdminTab, setActiveAdminTab] = useState('All Product');
+  const [activeAdminTab, setActiveAdminTab] = useState(() => {
+    // Notification deep links: ?tab=Orders / Buyer Messages / ...
+    if (typeof window === 'undefined') return 'All Product';
+    const tab = new URLSearchParams(window.location.search).get('tab');
+    return ADMIN_TABS.includes(tab) ? tab : 'All Product';
+  });
+
+  // Notification deep links while already on the Admin page: the route
+  // does not remount, so follow ?tab= changes from the router location.
+  useEffect(() => {
+    const tab = new URLSearchParams(location.search).get('tab');
+    if (ADMIN_TABS.includes(tab)) {
+      setActiveAdminTab((prev) => (prev === tab ? prev : tab));
+      setChatMobileView('list');
+    }
+  }, [location.search]);
   const [chatMobileView, setChatMobileView] = useState('list');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [loadError, setLoadError] = useState('');
   const [actionError, setActionError] = useState('');
+  const [orders, setOrders] = useState([]);
+  const [loadingOrders, setLoadingOrders] = useState(false);
+  const [ordersError, setOrdersError] = useState('');
+  const [buyinInputs, setBuyinInputs] = useState({});
+  const [buyinBusyId, setBuyinBusyId] = useState(null);
   const draftSetterRef = useRef(null);
   const { t } = useLanguage();
 
@@ -128,6 +157,18 @@ const AdminPage = () => {
       .then((rows) => setConversations(rows))
       .catch((err) => setActionError(err.message || 'Failed to load conversations'));
   }, []);
+
+  const loadOrders = useCallback(() => {
+    setLoadingOrders(true);
+    return adminGetOrders()
+      .then((rows) => { setOrders(normalizeOrders(rows)); setOrdersError(''); })
+      .catch((err) => setOrdersError(err.message || '載入訂單失敗，請再試一次'))
+      .finally(() => setLoadingOrders(false));
+  }, []);
+
+  useEffect(() => {
+    if (admin && activeAdminTab === 'Orders') loadOrders();
+  }, [admin, activeAdminTab, loadOrders]);
 
   useEffect(() => {
     if (!admin || (activeAdminTab !== 'Seller Messages' && activeAdminTab !== 'Buyer Messages')) return;
@@ -218,7 +259,7 @@ const AdminPage = () => {
     }
   };
 
-  const adminTabs = ['All Product', 'Seller Messages', 'Buyer Messages', 'Logs'];
+  const adminTabs = ['All Product', 'Seller Messages', 'Buyer Messages', 'Orders', 'Logs'];
 
   // Filter conversations by role: seller chats have admin as buyer_id, buyer chats have admin as seller_id
   const sellerConversations = conversations.filter((c) => c.buyer_id === admin.id);
@@ -382,6 +423,7 @@ const AdminPage = () => {
               {activeAdminTab === 'All Product' && t('All listed products in the marketplace.')}
               {activeAdminTab === 'Seller Messages' && t('Chat with sellers about their listings.')}
               {activeAdminTab === 'Buyer Messages' && t('Chat with buyers and send counter offers.')}
+              {activeAdminTab === 'Orders' && '確認收款、安排交收同完成買家訂單。'}
               {activeAdminTab === 'Logs' && t('Recent admin actions.')}
             </div>
           </div>
@@ -398,6 +440,7 @@ const AdminPage = () => {
             {activeAdminTab === 'All Product' && <>{visibleItems.length} {t('products')}</>}
             {activeAdminTab === 'Seller Messages' && <>{sellerConversations.length}</>}
             {activeAdminTab === 'Buyer Messages' && <>{buyerConversations.length}</>}
+            {activeAdminTab === 'Orders' && <>{orders.length}</>}
             {activeAdminTab === 'Logs' && <>{logs.length}</>}
           </div>
         </div>
@@ -529,8 +572,31 @@ const AdminPage = () => {
                       }}
                     />
                   </td>
-                  <td data-label={t('Status')} style={{ padding: '18px' }}>
+                  <td className="admin-cell-status" data-label={t('Status')} style={{ padding: '18px' }}>
                     <StatusTag status={item.status} />
+                    {(item.status==='pending' || (item.buyin_status && item.buyin_status!=='none')) && (
+                      <div className="admin-buyin-status" style={{fontSize:'12px',color:'#64748b',marginTop:'6px',lineHeight:1.5}}>買入狀態: {{none:'待還價',countered:'已還價等賣家',rejected:'賣家拒絕',accepted:'賣家接受等收貨',received:'已收貨等付款',owned:'店舖擁有'}[item.buyin_status||'none'] || item.buyin_status}{item.buyin_counter_price ? ` · 還價 HK$${Number(item.buyin_counter_price).toLocaleString()}` : ''}{item.buyin_seller_payout ? ` · 結算 HK$${Number(item.buyin_seller_payout).toLocaleString()}（平台費 HK$${Number(item.buyin_platform_fee).toLocaleString()}）` : ''}</div>
+                    )}
+                    <div className="admin-buyin-actions" style={{display:'flex',gap:'6px',flexWrap:'wrap',marginTop:'8px'}}>
+                      {(!item.buyin_status || item.buyin_status==='none' || item.buyin_status==='countered' || item.buyin_status==='rejected') && item.status==='pending' && (
+                        <>
+                          <input className="admin-buyin-input" type="number" inputMode="decimal" min="1" max={item.price} aria-label={`買入還價 ${item.title}`}
+                            value={buyinInputs[item.id] !== undefined ? buyinInputs[item.id] : (item.buyin_counter_price || '')} placeholder={`開價 HK$${Number(item.price).toLocaleString()}`}
+                            onChange={(e)=>{const v=e.target.value;setBuyinInputs(prev=>({...prev,[item.id]:v}));}}
+                            style={{border:'1px solid #cbd5e1',borderRadius:'999px',fontSize:'14px',minHeight:'44px',padding:'6px 12px',width:'132px'}} />
+                          <button type="button" disabled={buyinBusyId===item.id || !(Number(buyinInputs[item.id] !== undefined ? buyinInputs[item.id] : item.buyin_counter_price) > 0)} style={{minHeight:'44px',padding:'6px 12px',borderRadius:'999px',border:'1px solid #7c3aed',color:'#7c3aed',background:'#fff',cursor:'pointer',fontWeight:700,whiteSpace:'nowrap',opacity:buyinBusyId===item.id?0.6:1}}
+                            onClick={()=>{const v=Number(buyinInputs[item.id] !== undefined ? buyinInputs[item.id] : item.buyin_counter_price); if(!(v>0)){setActionError('請輸入有效買入還價');return;} setBuyinBusyId(item.id); setActionError(''); adminCounterBuyin(item.id, v).then(loadListings).catch(e=>setActionError(e.message)).finally(()=>setBuyinBusyId(null));}}>買入還價</button>
+                        </>
+                      )}
+                      {item.buyin_status==='accepted' && (
+                        <button type="button" disabled={buyinBusyId===item.id} style={{minHeight:'44px',padding:'6px 12px',borderRadius:'999px',border:0,color:'#fff',background:'#7c3aed',cursor:'pointer',fontWeight:700,whiteSpace:'nowrap',opacity:buyinBusyId===item.id?0.6:1}}
+                          onClick={()=>{if(!window.confirm('確認已收到賣家交貨？'))return; setBuyinBusyId(item.id); setActionError(''); adminReceiveBuyin(item.id).then(loadListings).catch(e=>setActionError(e.message)).finally(()=>setBuyinBusyId(null));}}>確認收貨</button>
+                      )}
+                      {item.buyin_status==='received' && (
+                        <button type="button" disabled={buyinBusyId===item.id} style={{minHeight:'44px',padding:'6px 12px',borderRadius:'999px',border:0,color:'#fff',background:'#059669',cursor:'pointer',fontWeight:700,whiteSpace:'nowrap',opacity:buyinBusyId===item.id?0.6:1}}
+                          onClick={()=>{if(!window.confirm(`確認已付款 HK$${Number(item.buyin_seller_payout||0).toLocaleString()} 俾賣家？`))return; setBuyinBusyId(item.id); setActionError(''); adminPaySeller(item.id).then(loadListings).catch(e=>setActionError(e.message)).finally(()=>setBuyinBusyId(null));}}>已付款俾賣家</button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -564,6 +630,32 @@ const AdminPage = () => {
               if (item) openProductDetail(item);
             }}
           />
+        )}
+
+        {activeAdminTab === 'Orders' && (
+          <div className="admin-orders" style={{ display: 'grid', gap: '14px', minWidth: 0, padding: '18px' }}>
+            {loadingOrders && orders.length === 0 && (
+              <div style={{ color: '#64748b', fontSize: '14px', padding: '20px', textAlign: 'center' }}>
+                正在載入訂單…
+              </div>
+            )}
+            {ordersError && (
+              <div role="alert" style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '12px', color: '#b91c1c', fontSize: '14px', fontWeight: 600, overflowWrap: 'anywhere', padding: '12px 16px' }}>
+                {ordersError}
+                <button type="button" onClick={loadOrders} style={{ background: 'none', border: 0, color: '#7c3aed', cursor: 'pointer', fontFamily: 'inherit', fontSize: '14px', fontWeight: 700, marginLeft: '10px', minHeight: '44px', padding: '6px 8px' }}>
+                  再試一次
+                </button>
+              </div>
+            )}
+            {!loadingOrders && !ordersError && orders.length === 0 && (
+              <div style={{ color: '#94a3b8', fontSize: '14px', padding: '36px 20px', textAlign: 'center' }}>
+                暫時未有訂單。買家接受還價後，訂單會喺呢度顯示。
+              </div>
+            )}
+            {orders.map((order) => (
+              <AdminOrderCard key={order.id} order={order} onChanged={loadOrders} />
+            ))}
+          </div>
         )}
 
         {activeAdminTab === 'Logs' && (

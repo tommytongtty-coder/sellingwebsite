@@ -25,6 +25,18 @@ export async function getById(req, res, next) {
       return res.status(404).json({ message: 'Listing not found' });
     }
     await listingsService.incrementViews(req.params.id);
+    // Business model: buyers deal only with the shop admin and must not
+    // learn the original seller's identity. Admin and the seller viewing
+    // their own listing keep the full record.
+    const isAdmin = req.auth && req.auth.role === 'admin';
+    const isOwner = req.auth && listing.seller_id === req.auth.id;
+    if (!isAdmin && !isOwner) {
+      const { seller_id, seller_name, seller_avatar, seller_rating,
+        buyin_status, buyin_ask_price, buyin_counter_price, buyin_agreed_price,
+        buyin_platform_fee, buyin_seller_payout, buyin_received_at, buyin_paid_at,
+        ...publicListing } = listing;
+      return res.json({ ...publicListing, seller_name: 'Shop Admin' });
+    }
     res.json(listing);
   } catch (err) {
     next(err);
@@ -51,7 +63,7 @@ export async function update(req, res, next) {
     if (existing.seller_id !== req.auth.id && req.auth.role !== 'admin') {
       return res.status(403).json({ message: 'Not authorized' });
     }
-    const listing = await listingsService.updateListing(req.params.id, req.body);
+    const listing = await listingsService.updateListing(req.params.id, req.body, req.auth);
     res.json(listing);
   } catch (err) {
     next(err);

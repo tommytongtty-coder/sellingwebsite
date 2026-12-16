@@ -115,6 +115,19 @@ export default ({markup, css}) => {
                 background: #ede9fe; border: 1px solid #ddd6fe; border-radius: 12px; color: #7c3aed;
                 cursor: pointer; font-family: inherit; font-size: 14px; font-weight: 700; min-height: 48px; padding: 12px;
               }
+              .user-chat-shell{ height: min(760px, calc(100dvh - 210px)); }
+              /* User chat review fixes, scoped so Admin chat is untouched */
+              .user-chat-shell .admin-chat-product-title{ align-items: center; display: flex; gap: 8px; min-width: 0; overflow: visible; white-space: normal; }
+              .user-chat-product-title-text{ min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+              .user-chat-shell .admin-chat-head-name{ min-width: 0; }
+              .user-chat-head-name-text{ min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+              .user-chat-shell .admin-chat-support{ flex-shrink: 0; }
+              .user-chat-shell .admin-chat-tag{ max-width: 100%; overflow-wrap: anywhere; }
+              .user-chat-shell .admin-chat-item.is-unread .admin-chat-item-preview{ color: #334155; font-weight: 600; }
+              .user-chat-shell .admin-chat-main > .admin-chat-empty{ align-items: center; display: grid; flex: 1; justify-items: center; }
+              .user-chat-shell .admin-chat-profile-link{ align-items: center; display: inline-flex; justify-content: center; min-height: 44px; }
+              .user-chat-sr-only{ height: 1px; margin: -1px; overflow: hidden; position: absolute; white-space: nowrap; width: 1px; }
+              .user-chat-clear-search{ background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 999px; color: #7c3aed; cursor: pointer; font-family: inherit; font-size: 13px; font-weight: 700; margin-top: 14px; min-height: 44px; padding: 8px 20px; }
               .admin-chat-empty{ color: #94a3b8; font-size: 14px; padding: 36px 20px; text-align: center; }
               @media (max-width: 900px){
                 *, *::before, *::after{ box-sizing: border-box; }
@@ -196,6 +209,9 @@ export default ({markup, css}) => {
                 .admin-chat-main .message-send{ min-height: 48px; }
                 .admin-counter-input{ font-size: 16px !important; min-height: 44px; }
                 .admin-counter-btn{ min-height: 44px; }
+                /* User chat page has no admin tabs, so the shell can be taller */
+                .user-chat-shell{ height: calc(100dvh - 215px); }
+                .user-chat-shell .admin-chat-info{ overscroll-behavior: contain; }
               }
               @media (max-width: 640px){
                 /* Listings-first mobile home: compact hero, 2-column grid
@@ -324,6 +340,10 @@ export default ({markup, css}) => {
                 .user-item-price{ min-width: 0 !important; }
                 .user-item-badge{ grid-column: 2 / 4; justify-self: start; min-width: 0 !important; }
                 .user-item-heart{ grid-column: 3; justify-self: end; }
+                .user-buyin-actions{ grid-column: 2 / 4; }
+                .user-buyin-actions button{ flex: 1; }
+                .order-card{ padding: 16px !important; }
+                .admin-orders{ padding: 14px !important; }
                 .language-menu .dropdown-panel{ left: 0; max-width: calc(100vw - 24px); right: auto !important; }
                 .dropdown-panel{ max-width: calc(100vw - 24px); }
                 .account-name{ max-width: 104px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -374,6 +394,10 @@ export default ({markup, css}) => {
                 }
                 .admin-table td.admin-cell-product{ grid-column: 1 / -1; }
                 .admin-table td.admin-cell-product::before{ display: none; }
+                .admin-table td.admin-cell-status{ align-items: flex-start; flex-wrap: wrap; grid-column: 1 / -1; justify-content: flex-start; }
+                .admin-buyin-status{ flex: 1 1 100%; }
+                .admin-buyin-actions{ flex: 1 1 100%; }
+                .admin-buyin-input{ flex: 1 1 130px; font-size: 16px !important; min-width: 0; }
                 .admin-product-cell{ min-width: 0; width: 100%; }
                 .admin-product-title{
                   align-items: center; display: inline-flex; min-height: 44px;
@@ -496,6 +520,18 @@ export default ({markup, css}) => {
                 .admin-conv-row{ min-height: 64px; }
                 .admin-table td{ font-size: 14px; }
                 .status-tag{ font-size: 12px !important; padding: 5px 10px !important; }
+              }
+              .notification-dropdown button{ white-space: normal !important; }
+              /* Notification items are <button>s inside .nav-actions, whose
+                 mobile rule forces inline-flex; keep them stacked full-width. */
+              .nav-actions .notification-dropdown button,
+              .admin-actions .notification-dropdown button{
+                display: block !important; max-width: 100%; min-width: 0;
+                overflow-wrap: anywhere; text-align: left; width: 100%;
+              }
+              .notification-dropdown{ max-width: calc(100vw - 24px); overflow-x: hidden; }
+              @media (max-width: 640px){
+                .notification-dropdown{ position: fixed !important; left: 12px !important; right: 12px !important; top: 76px !important; width: auto !important; }
               }
               @media (max-width: 340px){
                 .hero-stats{ grid-template-columns: 1fr !important; }

@@ -186,10 +186,6 @@ export async function createOffer(data) {
   });
 }
 
-export async function getListingOffers(listingId) {
-  return apiFetch(`/api/offers/listing/${listingId}`);
-}
-
 export async function getMyOfferForListing(listingId) {
   return apiFetch(`/api/offers/listing/${listingId}/mine`);
 }
@@ -198,32 +194,6 @@ export async function updateOffer(id, data) {
   return apiFetch(`/api/offers/${id}`, {
     method: 'PUT',
     body: JSON.stringify(data),
-  });
-}
-
-export async function updateOfferStatus(id, status) {
-  return apiFetch(`/api/offers/${id}/status`, {
-    method: 'PATCH',
-    body: JSON.stringify({ status }),
-  });
-}
-
-export async function getLatestOffer(listingId) {
-  return apiFetch(`/api/offers/listing/${listingId}/latest`);
-}
-
-export async function acceptOffer(id) {
-  return apiFetch(`/api/offers/${id}/accept`, { method: 'PATCH' });
-}
-
-export async function rejectOffer(id) {
-  return apiFetch(`/api/offers/${id}/reject`, { method: 'PATCH' });
-}
-
-export async function counterOffer(id, amount, message) {
-  return apiFetch(`/api/offers/${id}/counter`, {
-    method: 'POST',
-    body: JSON.stringify({ amount, message }),
   });
 }
 
@@ -252,13 +222,6 @@ export async function getConversations() {
 
 export async function getConversation(id) {
   return apiFetch(`/api/conversations/${id}`);
-}
-
-export async function createConversation(listingId) {
-  return apiFetch('/api/conversations', {
-    method: 'POST',
-    body: JSON.stringify({ listing_id: listingId }),
-  });
 }
 
 export async function openAdminChat(listingId) {
@@ -423,3 +386,47 @@ export async function adminSetQuickReplies(tabType, replies) {
     body: JSON.stringify({ replies }),
   });
 }
+
+
+// ── Point 3: Admin buy-in ──
+export const sellerAcceptBuyin = (id) => apiFetch(`/api/buyin/listings/${id}/buyin-accept`, { method: 'POST' });
+export const sellerRejectBuyin = (id) => apiFetch(`/api/buyin/listings/${id}/buyin-reject`, { method: 'POST' });
+export const adminCounterBuyin = (id, amount) =>
+  adminFetch(`/api/buyin/listings/${id}/buyin-counter`, { method: 'POST', body: JSON.stringify({ amount }) });
+export const adminReceiveBuyin = (id) => adminFetch(`/api/buyin/listings/${id}/buyin-receive`, { method: 'POST' });
+export const adminPaySeller = (id) => adminFetch(`/api/buyin/listings/${id}/buyin-pay`, { method: 'POST' });
+
+// ── Point 2: Orders ──
+// Buyer actions use the shopper token; admin actions use adminFetch so the
+// shopper's token never reaches an admin endpoint.
+export const getMyOrders = () => apiFetch('/api/orders/mine');
+export const getOrder = (id) => apiFetch(`/api/orders/${id}`);
+export const updateOrderDelivery = (id, data) =>
+  apiFetch(`/api/orders/${id}/delivery`, { method: 'PUT', body: JSON.stringify(data) });
+export const submitOrderPayment = (id, data) =>
+  apiFetch(`/api/orders/${id}/payment`, { method: 'POST', body: JSON.stringify(data) });
+export const completeOrder = (id) => apiFetch(`/api/orders/${id}/complete`, { method: 'POST' });
+
+export const adminGetOrders = () => adminFetch('/api/orders/admin/all');
+export const adminConfirmOrderPayment = (id) =>
+  adminFetch(`/api/orders/${id}/confirm-payment`, { method: 'POST' });
+export const adminHandoverOrder = (id, sfTrackingNumber) =>
+  adminFetch(`/api/orders/${id}/handover`, {
+    method: 'POST',
+    body: JSON.stringify({ sf_tracking_number: sfTrackingNumber || null }),
+  });
+export const adminCompleteOrder = (id) => adminFetch(`/api/orders/${id}/complete`, { method: 'POST' });
+
+// ── Point 4: Notifications ──
+// Same endpoint for shopper and admin; the token decides whose
+// notifications come back. Admin must use adminFetch.
+export const getNotifications = () => apiFetch('/api/notifications');
+export const markNotificationRead = (id) =>
+  apiFetch(`/api/notifications/${id}/read`, { method: 'PATCH' });
+export const markAllNotificationsRead = () =>
+  apiFetch('/api/notifications/read-all', { method: 'PATCH' });
+export const adminGetNotifications = () => adminFetch('/api/notifications');
+export const adminMarkNotificationRead = (id) =>
+  adminFetch(`/api/notifications/${id}/read`, { method: 'PATCH' });
+export const adminMarkAllNotificationsRead = () =>
+  adminFetch('/api/notifications/read-all', { method: 'PATCH' });

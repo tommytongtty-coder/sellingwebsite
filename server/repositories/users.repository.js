@@ -63,7 +63,10 @@ export async function getUserListings(userId) {
   const pool = await getDb();
   const [rows] = await pool.query(
     `SELECT l.id, l.title, l.price, l.status, l.\`condition\`, l.location,
-            l.created_at, l.updated_at,
+            l.created_at, l.updated_at, l.product_id,
+            l.buyin_status, l.buyin_ask_price, l.buyin_counter_price,
+            l.buyin_agreed_price, l.buyin_platform_fee, l.buyin_seller_payout,
+            l.buyin_received_at, l.buyin_paid_at,
             c.name AS category,
             (SELECT li.image_url FROM listing_images li
                WHERE li.listing_id = l.id AND li.is_cover = TRUE
@@ -82,7 +85,7 @@ export async function getUserFavorites(userId) {
   const [rows] = await pool.query(
     `SELECT l.id, l.title, l.price, l.status, l.\`condition\`, l.location,
             l.created_at,
-            u.display_name AS seller_name,
+            'Shop Admin' AS seller_name,
             c.name AS category,
             (SELECT li.image_url FROM listing_images li
                WHERE li.listing_id = l.id AND li.is_cover = TRUE

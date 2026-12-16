@@ -3,7 +3,7 @@ import React, { createContext, useContext, useState } from 'react';
 const zhHK = {
   'Market': '市場',
   'buy. sell. upgrade.': '買。賣。升級。',
-  'Search GPUs, parts, or sellers': '搜尋 GPU、零件或賣家',
+  'Search GPUs or parts': '搜尋 GPU 或零件',
   'Search': '搜尋',
   'Admin Page': '管理員頁面',
   'Sell': '出售',
@@ -20,7 +20,7 @@ const zhHK = {
   'Buy and sell second-hand graphics cards in Hong Kong. Every listing includes fair market pricing so you always know the deal is worth it.':
     '在香港買賣二手顯示卡。每個商品都包含合理市場價格，讓你清楚知道是否值得入手。',
   'Active listings': '活躍商品',
-  'Avg seller rating': '賣家平均評分',
+  'Shop rating': '店舖評分',
   'Filters': '篩選',
   'Reset': '重設',
   'Filter + Sort': '篩選及排序',
@@ -35,6 +35,7 @@ const zhHK = {
   'Make Offer': '出價',
   'Price': '價格',
   'Seller': '賣家',
+  'Sold by the shop': '由店舖出售',
   'Condition': '狀況',
   'Location': '地點',
   'Deal Type': '交易方式',
@@ -48,11 +49,11 @@ const zhHK = {
   'Delivery': '送貨',
   'Buyer Protection': '買家保障',
   'Make an offer': '出價',
-  'Chat instantly': '即時聊天',
-  'Keep the conversation on-platform so buyers and sellers can ask questions quickly.':
-    '買賣雙方可在平台內快速提問及溝通。',
-  'Let buyers negotiate the price before confirming the deal.':
-    '讓買家在確認交易前議價。',
+  'Chat with Shop Admin': '同店長即時聊天',
+  'Chat directly with Shop Admin to ask about a product before you buy.':
+    '直接同店長傾，買之前問清楚商品資料。',
+  'Negotiate the price with Shop Admin before confirming the deal.':
+    '確認交易前，同店長議價。',
   'Meet in person': '親身交收',
   'Support local Hong Kong meet-ups for quick handoff around MTR areas.':
     '支援香港本地面交，可在港鐵站附近快速交收。',
@@ -110,6 +111,7 @@ const zhHK = {
   'Back to chat list': '返回聊天列表',
   'Details': '詳細資料',
   'Close details': '關閉詳細資料',
+  'Unread': '未讀',
   'View listing': '睇商品',
   'Related listing': '相關商品',
   'Buyer': '買家',
@@ -123,6 +125,8 @@ const zhHK = {
   'Description': '商品描述',
   'No photos': '沒有照片',
   'Fixed price': '固定價格',
+  'Your asking price to the shop': '你開俾店舖嘅價',
+  'The shop admin will counter your asking price; you accept or reject before handing over the item': '店長會還價，你接受先交貨俾店舖，收貨後結算付款',
   'Open to offers': '可議價',
   'views': '次瀏覽',
   'GPU Model': '顯示卡型號',
@@ -180,6 +184,7 @@ const zhHK = {
   'Removed from your favorites': '已從你的收藏移除',
   'Selling': '出售中',
   'Buying': '購買中',
+  'Orders': '訂單',
   'My Account': '我的帳戶',
   'Member since': '加入於',
   'Your Listings': '你的商品',
@@ -197,6 +202,7 @@ const zhHK = {
   'Back to chat list': '返回聊天列表',
   'Details': '詳細資料',
   'Close details': '關閉詳細資料',
+  'Unread': '未讀',
   'View listing': '睇商品',
   'Related listing': '相關商品',
   'Buyer': '買家',

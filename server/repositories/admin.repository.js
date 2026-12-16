@@ -53,6 +53,9 @@ export async function updateListing(id, data, adminId) {
     await conn.beginTransaction();
 
     const [before] = await conn.query('SELECT * FROM listings WHERE id = ?', [id]);
+    if (data.status === 'active' && before[0] && before[0].buyin_status !== 'owned') {
+      const e = new Error('未完成買入流程唔可以上架'); e.status = 409; throw e;
+    }
 
     const fields = entries.map(([key]) => `\`${key}\` = ?`).join(', ');
     const values = entries.map(([, value]) => value);
@@ -82,6 +85,12 @@ export async function approveListing(id, adminId) {
   try {
     await conn.beginTransaction();
 
+    const [rows] = await conn.query('SELECT buyin_status FROM listings WHERE id = ?', [id]);
+    if (!rows[0]) { const e = new Error('Listing not found'); e.status = 404; throw e; }
+    if (rows[0].buyin_status !== 'owned') {
+      const e = new Error('未完成買入流程（還價→賣家接受→收貨→付款）唔可以上架');
+      e.status = 409; throw e;
+    }
     await conn.query(
       'UPDATE listings SET status = ?, is_certified = TRUE WHERE id = ?',
       ['active', id]
