@@ -58,6 +58,8 @@ const UserPage = () => {
   const [loadingSelling, setLoadingSelling] = useState(true);
   const [loadingBuying, setLoadingBuying] = useState(true);
   const [loadingFavs, setLoadingFavs] = useState(true);
+  const [buyinBusyId, setBuyinBusyId] = useState(null);
+  const [buyinError, setBuyinError] = useState('');
 
   useEffect(() => {
     if (!user) return;
@@ -265,6 +267,7 @@ const UserPage = () => {
               </div>
             )}
 
+            {buyinError && (<div role="alert" style={{background:'#fef2f2',border:'1px solid #fecaca',borderRadius:'12px',color:'#b91c1c',fontSize:'14px',padding:'12px 16px'}}>{buyinError}</div>)}
             {sellingItems.map((item) => {
               const st = STATUS_STYLE[item.status] || STATUS_STYLE.draft;
               return (
@@ -317,16 +320,16 @@ const UserPage = () => {
                     {formatPrice(item.price)}
                   </div>
                   {item.buyin_status === 'countered' && (
-                    <button type="button" style={{background:'#7c3aed',border:0,borderRadius:'999px',color:'#fff',cursor:'pointer',fontWeight:700,minHeight:'44px',padding:'8px 14px'}}
-                      onClick={(e)=>{e.stopPropagation();sellerAcceptBuyin(item.id).then(()=>getMyListings().then(setSellingItems)).catch(err=>alert(err.message));}}>
-                      接受買入價
-                    </button>
-                  )}
-                  {item.buyin_status === 'countered' && (
-                    <button type="button" style={{background:'#fff',border:'1px solid #dc2626',borderRadius:'999px',color:'#dc2626',cursor:'pointer',fontWeight:700,minHeight:'44px',padding:'8px 14px'}}
-                      onClick={(e)=>{e.stopPropagation();sellerRejectBuyin(item.id).then(()=>getMyListings().then(setSellingItems)).catch(err=>alert(err.message));}}>
-                      拒絕
-                    </button>
+                    <div className="user-buyin-actions" style={{display:'flex',gap:'8px',flexShrink:0}}>
+                      <button type="button" disabled={buyinBusyId===item.id} style={{background:'#7c3aed',border:0,borderRadius:'999px',color:'#fff',cursor:'pointer',fontWeight:700,minHeight:'44px',padding:'8px 14px',whiteSpace:'nowrap',opacity:buyinBusyId===item.id?0.6:1}}
+                        onClick={(e)=>{e.stopPropagation(); if(!window.confirm(`接受店長買入價 HK$${Number(item.buyin_counter_price).toLocaleString()}？接受後請交貨俾店舖。`))return; setBuyinBusyId(item.id); setBuyinError(''); sellerAcceptBuyin(item.id).then(()=>getMyListings().then(setSellingItems)).catch(err=>setBuyinError(err.message)).finally(()=>setBuyinBusyId(null));}}>
+                        接受買入價
+                      </button>
+                      <button type="button" disabled={buyinBusyId===item.id} style={{background:'#fff',border:'1px solid #dc2626',borderRadius:'999px',color:'#dc2626',cursor:'pointer',fontWeight:700,minHeight:'44px',padding:'8px 14px',whiteSpace:'nowrap',opacity:buyinBusyId===item.id?0.6:1}}
+                        onClick={(e)=>{e.stopPropagation(); setBuyinBusyId(item.id); setBuyinError(''); sellerRejectBuyin(item.id).then(()=>getMyListings().then(setSellingItems)).catch(err=>setBuyinError(err.message)).finally(()=>setBuyinBusyId(null));}}>
+                        拒絕
+                      </button>
+                    </div>
                   )}
                   <span
                     className="user-item-badge"

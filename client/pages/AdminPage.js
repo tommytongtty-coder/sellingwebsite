@@ -102,6 +102,8 @@ const AdminPage = () => {
   const [statusFilter, setStatusFilter] = useState('all');
   const [loadError, setLoadError] = useState('');
   const [actionError, setActionError] = useState('');
+  const [buyinInputs, setBuyinInputs] = useState({});
+  const [buyinBusyId, setBuyinBusyId] = useState(null);
   const draftSetterRef = useRef(null);
   const { t } = useLanguage();
 
@@ -532,21 +534,29 @@ const AdminPage = () => {
                       }}
                     />
                   </td>
-                  <td data-label={t('Status')} style={{ padding: '18px' }}>
+                  <td className="admin-cell-status" data-label={t('Status')} style={{ padding: '18px' }}>
                     <StatusTag status={item.status} />
-                    <div style={{fontSize:'12px',color:'#64748b',marginTop:'6px'}}>買入狀態: {{none:'待還價',countered:'已還價等賣家',rejected:'賣家拒絕',accepted:'賣家接受等收貨',received:'已收貨等付款',owned:'店舖擁有'}[item.buyin_status||'none'] || item.buyin_status}{item.buyin_counter_price ? ` · 還價 HK$${Number(item.buyin_counter_price).toLocaleString()}` : ''}{item.buyin_seller_payout ? ` · 結算 HK$${Number(item.buyin_seller_payout).toLocaleString()}（平台費 HK$${Number(item.buyin_platform_fee).toLocaleString()}）` : ''}</div>
-                    <div style={{display:'flex',gap:'6px',flexWrap:'wrap',marginTop:'8px'}}>
+                    {(item.status==='pending' || (item.buyin_status && item.buyin_status!=='none')) && (
+                      <div className="admin-buyin-status" style={{fontSize:'12px',color:'#64748b',marginTop:'6px',lineHeight:1.5}}>買入狀態: {{none:'待還價',countered:'已還價等賣家',rejected:'賣家拒絕',accepted:'賣家接受等收貨',received:'已收貨等付款',owned:'店舖擁有'}[item.buyin_status||'none'] || item.buyin_status}{item.buyin_counter_price ? ` · 還價 HK$${Number(item.buyin_counter_price).toLocaleString()}` : ''}{item.buyin_seller_payout ? ` · 結算 HK$${Number(item.buyin_seller_payout).toLocaleString()}（平台費 HK$${Number(item.buyin_platform_fee).toLocaleString()}）` : ''}</div>
+                    )}
+                    <div className="admin-buyin-actions" style={{display:'flex',gap:'6px',flexWrap:'wrap',marginTop:'8px'}}>
                       {(!item.buyin_status || item.buyin_status==='none' || item.buyin_status==='countered' || item.buyin_status==='rejected') && item.status==='pending' && (
-                        <button type="button" style={{minHeight:'44px',padding:'6px 12px',borderRadius:'999px',border:'1px solid #7c3aed',color:'#7c3aed',background:'#fff',cursor:'pointer',fontWeight:700}}
-                          onClick={()=>{const v=window.prompt('買入還價 HK$', item.buyin_counter_price||item.price); if(v) adminCounterBuyin(item.id, Number(v)).then(loadListings).catch(e=>setActionError(e.message));}}>買入還價</button>
+                        <>
+                          <input className="admin-buyin-input" type="number" inputMode="decimal" min="1" max={item.price} aria-label={`買入還價 ${item.title}`}
+                            value={buyinInputs[item.id] !== undefined ? buyinInputs[item.id] : (item.buyin_counter_price || '')} placeholder={`開價 HK$${Number(item.price).toLocaleString()}`}
+                            onChange={(e)=>setBuyinInputs(prev=>({...prev,[item.id]:e.target.value}))}
+                            style={{border:'1px solid #cbd5e1',borderRadius:'999px',fontSize:'14px',minHeight:'44px',padding:'6px 12px',width:'132px'}} />
+                          <button type="button" disabled={buyinBusyId===item.id || !(Number(buyinInputs[item.id] !== undefined ? buyinInputs[item.id] : item.buyin_counter_price) > 0)} style={{minHeight:'44px',padding:'6px 12px',borderRadius:'999px',border:'1px solid #7c3aed',color:'#7c3aed',background:'#fff',cursor:'pointer',fontWeight:700,whiteSpace:'nowrap',opacity:buyinBusyId===item.id?0.6:1}}
+                            onClick={()=>{const v=Number(buyinInputs[item.id] !== undefined ? buyinInputs[item.id] : item.buyin_counter_price); if(!(v>0)){setActionError('請輸入有效買入還價');return;} setBuyinBusyId(item.id); setActionError(''); adminCounterBuyin(item.id, v).then(loadListings).catch(e=>setActionError(e.message)).finally(()=>setBuyinBusyId(null));}}>買入還價</button>
+                        </>
                       )}
                       {item.buyin_status==='accepted' && (
-                        <button type="button" style={{minHeight:'44px',padding:'6px 12px',borderRadius:'999px',border:0,color:'#fff',background:'#7c3aed',cursor:'pointer',fontWeight:700}}
-                          onClick={()=>adminReceiveBuyin(item.id).then(loadListings).catch(e=>setActionError(e.message))}>確認收貨</button>
+                        <button type="button" disabled={buyinBusyId===item.id} style={{minHeight:'44px',padding:'6px 12px',borderRadius:'999px',border:0,color:'#fff',background:'#7c3aed',cursor:'pointer',fontWeight:700,whiteSpace:'nowrap',opacity:buyinBusyId===item.id?0.6:1}}
+                          onClick={()=>{if(!window.confirm('確認已收到賣家交貨？'))return; setBuyinBusyId(item.id); setActionError(''); adminReceiveBuyin(item.id).then(loadListings).catch(e=>setActionError(e.message)).finally(()=>setBuyinBusyId(null));}}>確認收貨</button>
                       )}
                       {item.buyin_status==='received' && (
-                        <button type="button" style={{minHeight:'44px',padding:'6px 12px',borderRadius:'999px',border:0,color:'#fff',background:'#059669',cursor:'pointer',fontWeight:700}}
-                          onClick={()=>adminPaySeller(item.id).then(loadListings).catch(e=>setActionError(e.message))}>已付款俾賣家</button>
+                        <button type="button" disabled={buyinBusyId===item.id} style={{minHeight:'44px',padding:'6px 12px',borderRadius:'999px',border:0,color:'#fff',background:'#059669',cursor:'pointer',fontWeight:700,whiteSpace:'nowrap',opacity:buyinBusyId===item.id?0.6:1}}
+                          onClick={()=>{if(!window.confirm(`確認已付款 HK$${Number(item.buyin_seller_payout||0).toLocaleString()} 俾賣家？`))return; setBuyinBusyId(item.id); setActionError(''); adminPaySeller(item.id).then(loadListings).catch(e=>setActionError(e.message)).finally(()=>setBuyinBusyId(null));}}>已付款俾賣家</button>
                       )}
                     </div>
                   </td>

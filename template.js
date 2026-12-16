@@ -340,6 +340,8 @@ export default ({markup, css}) => {
                 .user-item-price{ min-width: 0 !important; }
                 .user-item-badge{ grid-column: 2 / 4; justify-self: start; min-width: 0 !important; }
                 .user-item-heart{ grid-column: 3; justify-self: end; }
+                .user-buyin-actions{ grid-column: 2 / 4; }
+                .user-buyin-actions button{ flex: 1; }
                 .language-menu .dropdown-panel{ left: 0; max-width: calc(100vw - 24px); right: auto !important; }
                 .dropdown-panel{ max-width: calc(100vw - 24px); }
                 .account-name{ max-width: 104px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -390,6 +392,10 @@ export default ({markup, css}) => {
                 }
                 .admin-table td.admin-cell-product{ grid-column: 1 / -1; }
                 .admin-table td.admin-cell-product::before{ display: none; }
+                .admin-table td.admin-cell-status{ align-items: flex-start; flex-wrap: wrap; grid-column: 1 / -1; justify-content: flex-start; }
+                .admin-buyin-status{ flex: 1 1 100%; }
+                .admin-buyin-actions{ flex: 1 1 100%; }
+                .admin-buyin-input{ flex: 1 1 130px; font-size: 16px !important; min-width: 0; }
                 .admin-product-cell{ min-width: 0; width: 100%; }
                 .admin-product-title{
                   align-items: center; display: inline-flex; min-height: 44px;
