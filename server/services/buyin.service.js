@@ -12,8 +12,12 @@ export async function adminCounterBuyin(listingId, amount, adminId) {
   if (!l) throw err('Listing not found', 404);
   if (l.status !== 'pending') throw err('Only pending listings can be bought in', 409);
   if (!['none', 'countered', 'rejected'].includes(l.buyin_status)) throw err('Buy-in already in progress', 409);
-  const price = Number(amount);
-  if (!price || price <= 0) throw err('Invalid amount', 400);
+  const ask = Number(l.buyin_ask_price || l.price);
+  const price = Math.round(Number(amount) * 100) / 100;
+  if (!Number.isFinite(price) || price <= 0) throw err('Invalid amount', 400);
+  if (price > ask) throw err('買入還價唔可以高過賣家開價', 400);
+  const { platformFee } = calculateFees({ amount: price });
+  if (price - platformFee <= 0) throw err('金額太細，扣平台費後結算唔可以係零', 400);
   const updated = await repo.updateListing(listingId, {
     buyin_status: 'countered', buyin_counter_price: price,
     buyin_ask_price: l.buyin_ask_price || l.price,

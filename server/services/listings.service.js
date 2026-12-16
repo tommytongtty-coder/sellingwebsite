@@ -146,14 +146,39 @@ export async function deleteDraftListing(id, sellerId) {
   await listingsRepository.deleteById(id);
 }
 
-export async function updateListing(id, data) {
-  // Prevent sellers from changing moderation-controlled fields
-  const safeData = { ...data };
-  delete safeData.status;
-  delete safeData.is_certified;
-  delete safeData.views;
-  delete safeData.seller_id;
+const SELLER_EDITABLE = ['title','price','condition','location','gpu_model','brand',
+  'manufacturer','vram_gb','description','quantity','category_id',
+  'is_fixed_price','allow_meetup','allow_delivery'];
 
+export async function updateListing(id, data, actor) {
+  const existing = await listingsRepository.findById(id);
+  if (!existing) { const e = new Error('Listing not found'); e.status = 404; throw e; }
+  const isAdmin = actor && actor.role === 'admin';
+  // Whitelist: sellers must never set buyin_*, status, seller_id etc.
+  const safeData = {};
+  for (const k of SELLER_EDITABLE) if (data[k] !== undefined) safeData[k] = data[k];
+  if (!isAdmin) {
+    const bs = existing.buyin_status || 'none';
+    if (['accepted','received','paid','owned'].includes(bs)) {
+      const e = new Error('買入流程進行中／已歸店舖，唔可以再改商品'); e.status = 409; throw e;
+    }
+    if (safeData.price !== undefined) {
+      if (bs === 'countered') {
+        const e = new Error('店長已還價，要改價請先拒絕還價'); e.status = 409; throw e;
+      }
+      const price = Math.round(Number(safeData.price) * 100) / 100;
+      if (!Number.isFinite(price) || price <= 0) {
+        const e = new Error('Invalid price'); e.status = 400; throw e;
+      }
+      safeData.price = price;
+      // Seller re-pricing after rejection restarts negotiation at new ask.
+      safeData.buyin_ask_price = price;
+      if (bs === 'rejected') { safeData.buyin_status = 'none'; safeData.buyin_counter_price = null; }
+    }
+  }
+  if (Object.keys(safeData).length === 0) {
+    const e = new Error('No editable fields provided'); e.status = 400; throw e;
+  }
   return listingsRepository.update(id, safeData);
 }
 

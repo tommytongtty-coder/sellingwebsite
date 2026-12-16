@@ -144,6 +144,7 @@ export async function update(id, data) {
     'category_id', 'title', 'gpu_model', 'brand', 'manufacturer', 'vram_gb',
     'description', 'price', 'is_fixed_price', 'quantity', 'location',
     'allow_meetup', 'allow_delivery', 'is_certified', 'status',
+    'buyin_status', 'buyin_ask_price', 'buyin_counter_price',
   ];
 
   for (const key of allowed) {
