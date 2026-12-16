@@ -522,7 +522,14 @@ export default ({markup, css}) => {
                 .status-tag{ font-size: 12px !important; padding: 5px 10px !important; }
               }
               .notification-dropdown button{ white-space: normal !important; }
-              .admin-actions .notification-dropdown button{ display: block !important; }
+              /* Notification items are <button>s inside .nav-actions, whose
+                 mobile rule forces inline-flex; keep them stacked full-width. */
+              .nav-actions .notification-dropdown button,
+              .admin-actions .notification-dropdown button{
+                display: block !important; max-width: 100%; min-width: 0;
+                overflow-wrap: anywhere; text-align: left; width: 100%;
+              }
+              .notification-dropdown{ max-width: calc(100vw - 24px); overflow-x: hidden; }
               @media (max-width: 640px){
                 .notification-dropdown{ position: fixed !important; left: 12px !important; right: 12px !important; top: 76px !important; width: auto !important; }
               }

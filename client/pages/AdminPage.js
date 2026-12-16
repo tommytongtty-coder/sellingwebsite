@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 
 import { shell, card } from '../styles/globals';
 import {
@@ -86,7 +87,10 @@ function formatCondition(c) {
   return map[c] || c;
 }
 
+const ADMIN_TABS = ['All Product', 'Seller Messages', 'Buyer Messages', 'Orders', 'Logs'];
+
 const AdminPage = () => {
+  const location = useLocation();
   const { admin, loading: adminLoading, signIn, signOut } = useAdminAuth();
   const [adminItems, setAdminItems] = useState([]);
   const [logs, setLogs] = useState([]);
@@ -102,9 +106,18 @@ const AdminPage = () => {
     // Notification deep links: ?tab=Orders / Buyer Messages / ...
     if (typeof window === 'undefined') return 'All Product';
     const tab = new URLSearchParams(window.location.search).get('tab');
-    return ['All Product', 'Seller Messages', 'Buyer Messages', 'Orders', 'Logs'].includes(tab)
-      ? tab : 'All Product';
+    return ADMIN_TABS.includes(tab) ? tab : 'All Product';
   });
+
+  // Notification deep links while already on the Admin page: the route
+  // does not remount, so follow ?tab= changes from the router location.
+  useEffect(() => {
+    const tab = new URLSearchParams(location.search).get('tab');
+    if (ADMIN_TABS.includes(tab)) {
+      setActiveAdminTab((prev) => (prev === tab ? prev : tab));
+      setChatMobileView('list');
+    }
+  }, [location.search]);
   const [chatMobileView, setChatMobileView] = useState('list');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
