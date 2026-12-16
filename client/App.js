@@ -24,6 +24,7 @@ const App = () => (
     <Route path="/user" component={UserPage} />
     <Route path="/listing/:id" component={ListingPage} />
     <Route path="/negotiate/:id" component={NegotiatePage} />
+    <Route exact path="/chat" component={ChatPage} />
     <Route path="/chat/:id" component={ChatPage} />
     <Route path="/login" component={LoginPage} />
     <Route path="/register" component={RegisterPage} />

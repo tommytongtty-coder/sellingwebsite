@@ -115,6 +115,7 @@ export default ({markup, css}) => {
                 background: #ede9fe; border: 1px solid #ddd6fe; border-radius: 12px; color: #7c3aed;
                 cursor: pointer; font-family: inherit; font-size: 14px; font-weight: 700; min-height: 48px; padding: 12px;
               }
+              .user-chat-shell{ height: min(760px, calc(100dvh - 210px)); }
               .admin-chat-empty{ color: #94a3b8; font-size: 14px; padding: 36px 20px; text-align: center; }
               @media (max-width: 900px){
                 *, *::before, *::after{ box-sizing: border-box; }

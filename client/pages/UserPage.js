@@ -50,7 +50,7 @@ const UserPage = () => {
   const { t } = useLanguage();
   const history = useHistory();
   const [activeTab, setActiveTab] = useState('Selling');
-  const tabs = ['Selling', 'Buying', 'Favorites'];
+  const tabs = ['Selling', 'Buying', 'Favorites', 'Chat'];
 
   const [sellingItems, setSellingItems] = useState([]);
   const [buyingItems, setBuyingItems] = useState([]);
@@ -185,7 +185,7 @@ const UserPage = () => {
               className="user-tab"
               aria-label={tab === 'Favorites' ? t('Favorites') : undefined}
               key={tab}
-              onClick={() => setActiveTab(tab)}
+              onClick={() => (tab === 'Chat' ? history.push('/chat') : setActiveTab(tab))}
               style={{
                 alignItems: 'center',
                 background: 'none',
