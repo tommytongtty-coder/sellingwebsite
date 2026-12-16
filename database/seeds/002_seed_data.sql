@@ -126,3 +126,10 @@ INSERT IGNORE INTO reports (id, reporter_id, target_listing_id, target_user_id, 
 INSERT IGNORE INTO admin_logs (id, admin_id, action, target_table, target_id, old_value, new_value) VALUES
   (1, 1, 'approve_listing', 'listings', 1, '{"status":"pending"}', '{"status":"active"}'),
   (2, 1, 'approve_listing', 'listings', 3, '{"status":"pending"}', '{"status":"active"}');
+
+-- ── Buy-in state ─────────────────────────────────────────────
+-- Seed listings are already shop stock (migration 007 runs before
+-- seeding, so its backfill cannot see them): mark active ones owned
+-- so they can be sold / ordered (Point 2 requires active + owned).
+UPDATE listings SET buyin_status = 'owned', buyin_ask_price = COALESCE(buyin_ask_price, price)
+ WHERE status IN ('active', 'sold') AND buyin_status = 'none';

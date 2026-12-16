@@ -184,6 +184,7 @@ const zhHK = {
   'Removed from your favorites': '已從你的收藏移除',
   'Selling': '出售中',
   'Buying': '購買中',
+  'Orders': '訂單',
   'My Account': '我的帳戶',
   'Member since': '加入於',
   'Your Listings': '你的商品',

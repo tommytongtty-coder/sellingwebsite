@@ -9,6 +9,7 @@ import conversationsRoutes from './conversations.routes';
 import reportsRoutes from './reports.routes';
 import adminRoutes from './admin.routes';
 import buyinRoutes from './buyin.routes';
+import ordersRoutes from './orders.routes';
 
 const router = Router();
 
@@ -30,5 +31,6 @@ router.use('/conversations', conversationsRoutes);
 router.use('/reports', reportsRoutes);
 router.use('/admin', adminRoutes);
 router.use('/buyin', buyinRoutes);
+router.use('/orders', ordersRoutes);
 
 export default router;

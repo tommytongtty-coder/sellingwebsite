@@ -2,18 +2,12 @@ import * as offersRepository from '../repositories/offers.repository';
 import * as conversationsService from './conversations.service';
 import * as usersRepository from '../repositories/users.repository';
 import * as listingsRepository from '../repositories/listings.repository';
+import * as ordersService from './orders.service';
+import { calculateFees } from './fees.service';
 
-// ── Shared fee calculation (used by both backend and can be mirrored on frontend) ──
-
-export function calculateFees({ amount, payment, installation }) {
-  const price = Number(amount) || 0;
-  const platformFee = Math.round(price * 0.02 * 100) / 100;
-  const paymentFee = payment === 'credit_card' ? Math.round(price * 0.05 * 100) / 100 : 0;
-  const installFee = installation ? 200 : 0;
-  const shippingFee = 0;
-  const total = price + platformFee + paymentFee + installFee + shippingFee;
-  return { platformFee, paymentFee, installFee, shippingFee, total };
-}
+// Shared fee calculation lives in fees.service (avoids a circular
+// import with orders.service); re-exported for existing callers.
+export { calculateFees };
 
 // ── Helper: format price or show placeholder ──
 function fmtPrice(amount) {
@@ -295,11 +289,21 @@ export async function acceptCounterOffer(offerId, buyerId) {
   if (!offer) { const err = new Error('Offer not found'); err.status = 404; throw err; }
   if (offer.buyer_id !== buyerId) { const err = new Error('Not your offer'); err.status = 403; throw err; }
 
+  // Idempotent: already accepted with an order -> return it as-is,
+  // no duplicate event or chat message.
+  const existingOrder = await ordersService.getOrderByOfferId(offerId);
+  if (existingOrder) return { offer, order: existingOrder, message: null, created: false };
+
   const counter = await offersRepository.getLatestCounter(offerId);
   if (!counter) { const err = new Error('No counter-offer to accept'); err.status = 400; throw err; }
 
   const counterData = typeof counter.data === 'string' ? JSON.parse(counter.data) : counter.data;
   const counterAmount = counterData.amount;
+
+  // Create the order first: if the listing is not shop-owned/active
+  // or another buyer already has an order for it, this throws 409
+  // and the offer is left untouched.
+  const { order } = await ordersService.createFromAcceptedOffer(offer, counterAmount);
 
   // Update offer with accepted price
   const updated = await offersRepository.update(offerId, {
@@ -307,9 +311,9 @@ export async function acceptCounterOffer(offerId, buyerId) {
     status: 'accepted',
   });
 
-  // Record event
+  // Record event (manual payment: no credit-card fee, matches order)
   const fees = calculateFees({
-    amount: counterAmount, payment: offer.payment, installation: offer.installation,
+    amount: counterAmount, installation: offer.installation,
   });
   await offersRepository.createEvent(offerId, 'accept', buyerId, {
     accepted_amount: counterAmount, fees,
@@ -322,7 +326,7 @@ export async function acceptCounterOffer(offerId, buyerId) {
     conversation_id: conv.id, sender_id: buyerId, body: msgBody,
   });
 
-  return { offer: updated, message };
+  return { offer: updated, message, order };
 }
 
 // ── Buyer counter (after admin counter) ──

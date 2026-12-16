@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Link, Redirect, useHistory } from 'react-router-dom';
+import { Link, Redirect, useHistory, useLocation } from 'react-router-dom';
 
 import { shell, card } from '../styles/globals';
 import SiteHeader from '../components/SiteHeader';
 import { useAuth } from '../auth';
 import { useLanguage } from '../i18n';
-import { getMyListings, getMyFavorites, getMyOffers, openAdminChat, sellerAcceptBuyin, sellerRejectBuyin } from '../services/api';
+import { getMyListings, getMyFavorites, getMyOffers, getMyOrders, openAdminChat, sellerAcceptBuyin, sellerRejectBuyin } from '../services/api';
+import { BuyerOrderCard, normalizeOrders } from '../components/OrderCards';
 
 const STATUS_STYLE = {
   active:   { color: '#10b981', bg: '#d1fae5', label: 'Active' },
@@ -49,8 +50,17 @@ const UserPage = () => {
   const { user, loading: authLoading } = useAuth();
   const { t } = useLanguage();
   const history = useHistory();
-  const [activeTab, setActiveTab] = useState('Selling');
-  const tabs = ['Selling', 'Buying', 'Favorites', 'Chat'];
+  const location = useLocation();
+  const queryTab = new URLSearchParams(location.search).get('tab');
+  const [activeTab, setActiveTab] = useState(
+    ['Selling', 'Buying', 'Orders', 'Favorites'].includes(queryTab) ? queryTab : 'Selling'
+  );
+  const tabs = ['Selling', 'Buying', 'Orders', 'Favorites', 'Chat'];
+
+  // Deep link support, e.g. /user?tab=Orders after accepting a counter offer
+  useEffect(() => {
+    if (['Selling', 'Buying', 'Orders', 'Favorites'].includes(queryTab)) setActiveTab(queryTab);
+  }, [queryTab]);
 
   const [sellingItems, setSellingItems] = useState([]);
   const [buyingItems, setBuyingItems] = useState([]);
@@ -58,6 +68,9 @@ const UserPage = () => {
   const [loadingSelling, setLoadingSelling] = useState(true);
   const [loadingBuying, setLoadingBuying] = useState(true);
   const [loadingFavs, setLoadingFavs] = useState(true);
+  const [orders, setOrders] = useState([]);
+  const [loadingOrders, setLoadingOrders] = useState(false);
+  const [ordersError, setOrdersError] = useState('');
   const [buyinBusyId, setBuyinBusyId] = useState(null);
   const [buyinError, setBuyinError] = useState('');
 
@@ -78,6 +91,20 @@ const UserPage = () => {
       .catch(() => setFavoriteItems([]))
       .finally(() => setLoadingFavs(false));
   }, [user]);
+
+  // Only the buyer's own orders (server scopes /mine to the signed-in buyer)
+  const loadOrders = () => {
+    setLoadingOrders(true);
+    return getMyOrders()
+      .then((rows) => { setOrders(normalizeOrders(rows)); setOrdersError(''); })
+      .catch((err) => setOrdersError(err.message || '載入訂單失敗，請再試一次'))
+      .finally(() => setLoadingOrders(false));
+  };
+
+  useEffect(() => {
+    if (user && activeTab === 'Orders') loadOrders();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, activeTab]);
 
   // Open or get the admin chat for a listing, then navigate to it
   const goToAdminChat = (listingId) => {
@@ -444,6 +471,36 @@ const UserPage = () => {
                   {item.offer_status}
                 </span>
               </div>
+            ))}
+          </div>
+        )}
+
+        {/* Orders tab (buyer's own orders only) */}
+        {activeTab === 'Orders' && (
+          <div style={{ display: 'grid', gap: '14px', minWidth: 0 }}>
+            <div style={{ fontSize: '16px', fontWeight: 700 }}>我的訂單 ({orders.length})</div>
+            {loadingOrders && orders.length === 0 && (
+              <div style={{ color: '#64748b', fontSize: '14px', padding: '20px', textAlign: 'center' }}>
+                正在載入訂單…
+              </div>
+            )}
+            {ordersError && (
+              <div role="alert" style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '12px', color: '#b91c1c', fontSize: '14px', fontWeight: 600, overflowWrap: 'anywhere', padding: '12px 16px' }}>
+                {ordersError}
+                <button type="button" onClick={loadOrders} style={{ background: 'none', border: 0, color: '#7c3aed', cursor: 'pointer', fontFamily: 'inherit', fontSize: '14px', fontWeight: 700, marginLeft: '10px', minHeight: '44px', padding: '6px 8px' }}>
+                  再試一次
+                </button>
+              </div>
+            )}
+            {!loadingOrders && !ordersError && orders.length === 0 && (
+              <div className="user-empty-card" style={{ ...card, padding: '40px', textAlign: 'center' }}>
+                <div style={{ color: '#94a3b8', fontSize: '15px' }}>
+                  暫時未有訂單。接受店長還價後，訂單會喺呢度顯示。
+                </div>
+              </div>
+            )}
+            {orders.map((order) => (
+              <BuyerOrderCard key={order.id} order={order} onChanged={loadOrders} />
             ))}
           </div>
         )}

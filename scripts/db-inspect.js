@@ -3,7 +3,7 @@
  *
  * Loads .env, connects to the configured MySQL database, and reports:
  *   - Connection info (host, port, database, SSL, MySQL version)
- *   - Which of the 12 expected tables exist
+ *   - Which of the 13 expected tables exist
  *   - Critical column checks (conversations.type, listings.is_certified, etc.)
  *   - Row counts per table
  *   - Whether an admin user exists
@@ -52,7 +52,7 @@ const cfg = {
 const EXPECTED_TABLES = [
   'users', 'categories', 'listings', 'listing_images',
   'favorites', 'offers', 'conversations', 'messages',
-  'reports', 'admin_logs', 'admin_quick_replies', 'negotiation_events',
+  'reports', 'admin_logs', 'admin_quick_replies', 'negotiation_events', 'orders',
 ];
 
 // Critical columns that migrations add or that the app relies on
@@ -74,6 +74,14 @@ const CRITICAL_COLUMNS = [
   { table: 'offers',        column: 'installation',   note: 'Added by 006_schema_gaps.sql' },
   { table: 'listings',      column: 'buyin_status',   note: 'Added by 007_admin_buyin.sql — Point 3 buy-in flow' },
   { table: 'listings',      column: 'buyin_seller_payout', note: 'Added by 007_admin_buyin.sql — seller settlement' },
+  { table: 'orders',        column: 'order_number', note: 'Added by 008_orders.sql — human-readable order number' },
+  { table: 'orders',        column: 'offer_id',     note: 'Added by 008_orders.sql — UNIQUE, one order per accepted offer' },
+  { table: 'orders',        column: 'product_id',   note: 'Added by 008_orders.sql — product_id snapshot' },
+  { table: 'orders',        column: 'total_amount', note: 'Added by 008_orders.sql — agreed + platform fee + install fee' },
+  { table: 'orders',        column: 'delivery_method', note: 'Added by 008_orders.sql — ENUM meetup/sf_express' },
+  { table: 'orders',        column: 'payment_method',  note: 'Added by 008_orders.sql — ENUM fps/bank_transfer, NULL until paid' },
+  { table: 'orders',        column: 'status',       note: 'Added by 008_orders.sql — pending_payment..completed/cancelled' },
+  { table: 'orders',        column: 'sf_tracking_number', note: 'Added by 008_orders.sql — SF Express tracking' },
 ];
 
 // ── Helpers ──────────────────────────────────────────────────
@@ -241,7 +249,7 @@ async function main() {
   const colOk = columnIssues.length === 0;
 
   if (tableOk && colOk) {
-    ok('Schema looks compatible — all 12 tables and critical columns present.');
+    ok('Schema looks compatible — all 13 tables and critical columns present.');
     console.log('  The app should be able to connect and operate normally.');
   } else {
     if (!tableOk) {
@@ -262,7 +270,7 @@ async function main() {
       console.log('    2. database/migrations/003_conversation_type.sql  (adds conversations.type column)');
     }
     console.log('\n  ⚠  Do NOT run 002_full_schema.sql against a database with existing data you want to keep.');
-    console.log('     It drops all 12 tables before recreating them.');
+    console.log('     It drops all tables before recreating them.');
   }
 
   console.log();

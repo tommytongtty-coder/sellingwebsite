@@ -18,6 +18,7 @@ import {
   acceptCounterOffer,
   buyerCounterOffer,
   startNegotiation,
+  getMyOrders,
 } from '../services/api';
 
 function fmtHKD(n) {
@@ -83,6 +84,7 @@ const NegotiatePage = () => {
   const [submitting, setSubmitting] = useState(false);
 
   // Counter-offer response
+  const [acceptedOrder, setAcceptedOrder] = useState(null);
   const [counterInput, setCounterInput] = useState('');
   const [showCounterInput, setShowCounterInput] = useState(false);
 
@@ -149,6 +151,17 @@ const NegotiatePage = () => {
     markedRef.current = true;
     markAsRead(conversation.id).catch(() => {});
   }, [conversation]);
+
+  useEffect(() => {
+    if (!existingOffer || existingOffer.status !== 'accepted' || acceptedOrder) return;
+    getMyOrders()
+      .then((rows) => {
+        const list = Array.isArray(rows) ? rows : (rows && rows.orders) || [];
+        const found = list.find((o) => o.offer_id === existingOffer.id);
+        if (found) setAcceptedOrder(found);
+      })
+      .catch(() => {});
+  }, [existingOffer, acceptedOrder]);
 
   const loadMessages = useCallback(() => {
     if (!conversation) return Promise.resolve();
@@ -226,6 +239,7 @@ const NegotiatePage = () => {
       .then((result) => {
         setExistingOffer(result.offer);
         syncFormFromOffer(result.offer);
+        if (result.order) setAcceptedOrder(result.order);
         setShowCounterInput(false);
         return loadMessages();
       })
@@ -342,14 +356,14 @@ const NegotiatePage = () => {
               style={{
                 background: '#059669', border: 0, borderRadius: '8px', color: '#fff',
                 cursor: submitting ? 'default' : 'pointer', flex: 1,
-                fontSize: '13px', fontWeight: 700, padding: '10px',
+                fontSize: '14px', fontWeight: 700, minHeight: '44px', padding: '10px',
               }}>
               {t('Accept')}
             </button>
             <button type="button" onClick={() => { setShowCounterInput(!showCounterInput); setCounterInput(''); }}
               style={{
                 background: '#fff', border: '1px solid #e2e8f0', borderRadius: '8px', color: '#475569',
-                cursor: 'pointer', flex: 1, fontSize: '13px', fontWeight: 700, padding: '10px',
+                cursor: 'pointer', flex: 1, fontSize: '14px', fontWeight: 700, minHeight: '44px', padding: '10px',
               }}>
               {t('Counter')}
             </button>
@@ -366,7 +380,7 @@ const NegotiatePage = () => {
                   placeholder={t('Your counter amount')}
                   style={{
                     background: 'transparent', border: 0, color: '#111827', flex: 1,
-                    fontFamily: 'inherit', fontSize: '14px', fontWeight: 700,
+                    fontFamily: 'inherit', fontSize: '16px', fontWeight: 700, minHeight: '44px', minWidth: 0,
                     outline: 'none', padding: '8px 0',
                   }} />
               </div>
@@ -374,7 +388,7 @@ const NegotiatePage = () => {
                 style={{
                   background: '#7c3aed', border: 0, borderRadius: '8px', color: '#fff',
                   cursor: submitting || !counterInput ? 'default' : 'pointer',
-                  fontSize: '13px', fontWeight: 700, marginTop: '8px',
+                  fontSize: '14px', fontWeight: 700, marginTop: '8px', minHeight: '44px',
                   padding: '10px', width: '100%',
                 }}>
                 {t('Submit Counter')}
@@ -384,14 +398,41 @@ const NegotiatePage = () => {
         </div>
       )}
 
-      {/* Accepted badge */}
+      {offerError && !editMode && (
+        <div role="alert" style={{
+          background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '12px',
+          color: '#b91c1c', fontSize: '14px', fontWeight: 600, marginTop: '16px',
+          overflowWrap: 'anywhere', padding: '12px 14px',
+        }}>
+          {offerError}
+        </div>
+      )}
+
+      {/* Accepted badge + order handoff */}
       {isAccepted && (
         <div style={{
-          background: '#d1fae5', borderRadius: '12px', color: '#059669',
-          fontSize: '14px', fontWeight: 700, marginTop: '16px',
-          padding: '14px 16px', textAlign: 'center',
+          background: '#d1fae5', borderRadius: '12px', color: '#065f46',
+          fontSize: '14px', marginTop: '16px', padding: '14px 16px',
         }}>
-          {t('Transaction confirmed')}
+          <div style={{ fontWeight: 700, textAlign: 'center' }}>{t('Transaction confirmed')}</div>
+          {acceptedOrder ? (
+            <div style={{ lineHeight: 1.7, marginTop: '8px', overflowWrap: 'anywhere', textAlign: 'center' }}>
+              訂單已建立，編號 <strong>{acceptedOrder.order_number || `#${acceptedOrder.id}`}</strong>
+              {acceptedOrder.total_amount != null && <>，總額 {fmtHKD(acceptedOrder.total_amount)}</>}
+              。請去訂單頁選擇交收方式同提交付款。
+            </div>
+          ) : (
+            <div style={{ lineHeight: 1.7, marginTop: '8px', textAlign: 'center' }}>
+              請去訂單頁選擇交收方式同提交付款。
+            </div>
+          )}
+          <Link to="/user?tab=Orders" style={{
+            alignItems: 'center', background: '#059669', borderRadius: '999px', color: '#fff',
+            display: 'flex', fontWeight: 700, justifyContent: 'center', marginTop: '12px',
+            minHeight: '44px', padding: '10px 18px', textDecoration: 'none',
+          }}>
+            去我的訂單
+          </Link>
         </div>
       )}
 

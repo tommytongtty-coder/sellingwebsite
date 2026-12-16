@@ -342,6 +342,8 @@ export default ({markup, css}) => {
                 .user-item-heart{ grid-column: 3; justify-self: end; }
                 .user-buyin-actions{ grid-column: 2 / 4; }
                 .user-buyin-actions button{ flex: 1; }
+                .order-card{ padding: 16px !important; }
+                .admin-orders{ padding: 14px !important; }
                 .language-menu .dropdown-panel{ left: 0; max-width: calc(100vw - 24px); right: auto !important; }
                 .dropdown-panel{ max-width: calc(100vw - 24px); }
                 .account-name{ max-width: 104px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

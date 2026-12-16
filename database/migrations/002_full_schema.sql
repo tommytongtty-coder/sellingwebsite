@@ -8,6 +8,7 @@
 
 -- ── Drop old tables (reverse FK order) ───────────────────────
 SET FOREIGN_KEY_CHECKS = 0;
+DROP TABLE IF EXISTS orders;
 DROP TABLE IF EXISTS admin_logs;
 DROP TABLE IF EXISTS reports;
 DROP TABLE IF EXISTS messages;

@@ -395,3 +395,24 @@ export const adminCounterBuyin = (id, amount) =>
   adminFetch(`/api/buyin/listings/${id}/buyin-counter`, { method: 'POST', body: JSON.stringify({ amount }) });
 export const adminReceiveBuyin = (id) => adminFetch(`/api/buyin/listings/${id}/buyin-receive`, { method: 'POST' });
 export const adminPaySeller = (id) => adminFetch(`/api/buyin/listings/${id}/buyin-pay`, { method: 'POST' });
+
+// ── Point 2: Orders ──
+// Buyer actions use the shopper token; admin actions use adminFetch so the
+// shopper's token never reaches an admin endpoint.
+export const getMyOrders = () => apiFetch('/api/orders/mine');
+export const getOrder = (id) => apiFetch(`/api/orders/${id}`);
+export const updateOrderDelivery = (id, data) =>
+  apiFetch(`/api/orders/${id}/delivery`, { method: 'PUT', body: JSON.stringify(data) });
+export const submitOrderPayment = (id, data) =>
+  apiFetch(`/api/orders/${id}/payment`, { method: 'POST', body: JSON.stringify(data) });
+export const completeOrder = (id) => apiFetch(`/api/orders/${id}/complete`, { method: 'POST' });
+
+export const adminGetOrders = () => adminFetch('/api/orders/admin/all');
+export const adminConfirmOrderPayment = (id) =>
+  adminFetch(`/api/orders/${id}/confirm-payment`, { method: 'POST' });
+export const adminHandoverOrder = (id, sfTrackingNumber) =>
+  adminFetch(`/api/orders/${id}/handover`, {
+    method: 'POST',
+    body: JSON.stringify({ sf_tracking_number: sfTrackingNumber || null }),
+  });
+export const adminCompleteOrder = (id) => adminFetch(`/api/orders/${id}/complete`, { method: 'POST' });
