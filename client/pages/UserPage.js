@@ -5,7 +5,7 @@ import { shell, card } from '../styles/globals';
 import SiteHeader from '../components/SiteHeader';
 import { useAuth } from '../auth';
 import { useLanguage } from '../i18n';
-import { getMyListings, getMyFavorites, getMyOffers, openAdminChat } from '../services/api';
+import { getMyListings, getMyFavorites, getMyOffers, openAdminChat, sellerAcceptBuyin, sellerRejectBuyin } from '../services/api';
 
 const STATUS_STYLE = {
   active:   { color: '#10b981', bg: '#d1fae5', label: 'Active' },
@@ -310,12 +310,24 @@ const UserPage = () => {
                       {item.title}
                     </div>
                     <div style={{ color: '#64748b', fontSize: '13px' }}>
-                      {formatCondition(item.condition)} · {timeAgo(item.created_at, t)}
+                      {formatCondition(item.condition)} · {timeAgo(item.created_at, t)}{item.buyin_status && item.buyin_status!=='none' ? ` · 買入:${{countered:'店長已還價',rejected:'你已拒絕',accepted:'已接受等交貨',received:'店舖已收貨',owned:'已結算歸店舖'}[item.buyin_status]||item.buyin_status}` : ''}{item.buyin_status==='countered' ? ` 店長出價 HK$${Number(item.buyin_counter_price).toLocaleString()}` : ''}{item.buyin_seller_payout ? ` · 成交 HK$${Number(item.buyin_agreed_price).toLocaleString()} − 平台費 HK$${Number(item.buyin_platform_fee).toLocaleString()} = 結算 HK$${Number(item.buyin_seller_payout).toLocaleString()}` : ''}
                     </div>
                   </div>
                   <div className="user-item-price" style={{ color: '#111827', fontSize: '16px', fontWeight: 700, minWidth: '90px', textAlign: 'right' }}>
                     {formatPrice(item.price)}
                   </div>
+                  {item.buyin_status === 'countered' && (
+                    <button type="button" style={{background:'#7c3aed',border:0,borderRadius:'999px',color:'#fff',cursor:'pointer',fontWeight:700,minHeight:'44px',padding:'8px 14px'}}
+                      onClick={(e)=>{e.stopPropagation();sellerAcceptBuyin(item.id).then(()=>getMyListings().then(setSellingItems)).catch(err=>alert(err.message));}}>
+                      接受買入價
+                    </button>
+                  )}
+                  {item.buyin_status === 'countered' && (
+                    <button type="button" style={{background:'#fff',border:'1px solid #dc2626',borderRadius:'999px',color:'#dc2626',cursor:'pointer',fontWeight:700,minHeight:'44px',padding:'8px 14px'}}
+                      onClick={(e)=>{e.stopPropagation();sellerRejectBuyin(item.id).then(()=>getMyListings().then(setSellingItems)).catch(err=>alert(err.message));}}>
+                      拒絕
+                    </button>
+                  )}
                   <span
                     className="user-item-badge"
                     style={{

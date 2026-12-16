@@ -14,6 +14,9 @@ import {
   adminMarkAsRead,
   adminGetLatestOffer,
   adminCounterOffer,
+  adminCounterBuyin,
+  adminReceiveBuyin,
+  adminPaySeller,
 } from '../services/api';
 import AdminHeader from '../components/AdminHeader';
 import AdminLogin from '../components/AdminLogin';
@@ -531,6 +534,21 @@ const AdminPage = () => {
                   </td>
                   <td data-label={t('Status')} style={{ padding: '18px' }}>
                     <StatusTag status={item.status} />
+                    <div style={{fontSize:'12px',color:'#64748b',marginTop:'6px'}}>買入狀態: {{none:'待還價',countered:'已還價等賣家',rejected:'賣家拒絕',accepted:'賣家接受等收貨',received:'已收貨等付款',owned:'店舖擁有'}[item.buyin_status||'none'] || item.buyin_status}{item.buyin_counter_price ? ` · 還價 HK$${Number(item.buyin_counter_price).toLocaleString()}` : ''}{item.buyin_seller_payout ? ` · 結算 HK$${Number(item.buyin_seller_payout).toLocaleString()}（平台費 HK$${Number(item.buyin_platform_fee).toLocaleString()}）` : ''}</div>
+                    <div style={{display:'flex',gap:'6px',flexWrap:'wrap',marginTop:'8px'}}>
+                      {(!item.buyin_status || item.buyin_status==='none' || item.buyin_status==='countered' || item.buyin_status==='rejected') && item.status==='pending' && (
+                        <button type="button" style={{minHeight:'44px',padding:'6px 12px',borderRadius:'999px',border:'1px solid #7c3aed',color:'#7c3aed',background:'#fff',cursor:'pointer',fontWeight:700}}
+                          onClick={()=>{const v=window.prompt('買入還價 HK$', item.buyin_counter_price||item.price); if(v) adminCounterBuyin(item.id, Number(v)).then(loadListings).catch(e=>setActionError(e.message));}}>買入還價</button>
+                      )}
+                      {item.buyin_status==='accepted' && (
+                        <button type="button" style={{minHeight:'44px',padding:'6px 12px',borderRadius:'999px',border:0,color:'#fff',background:'#7c3aed',cursor:'pointer',fontWeight:700}}
+                          onClick={()=>adminReceiveBuyin(item.id).then(loadListings).catch(e=>setActionError(e.message))}>確認收貨</button>
+                      )}
+                      {item.buyin_status==='received' && (
+                        <button type="button" style={{minHeight:'44px',padding:'6px 12px',borderRadius:'999px',border:0,color:'#fff',background:'#059669',cursor:'pointer',fontWeight:700}}
+                          onClick={()=>adminPaySeller(item.id).then(loadListings).catch(e=>setActionError(e.message))}>已付款俾賣家</button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}

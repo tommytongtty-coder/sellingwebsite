@@ -72,6 +72,8 @@ const CRITICAL_COLUMNS = [
   { table: 'offers',        column: 'delivery',       note: 'Added by 006_schema_gaps.sql' },
   { table: 'offers',        column: 'payment',        note: 'Added by 006_schema_gaps.sql' },
   { table: 'offers',        column: 'installation',   note: 'Added by 006_schema_gaps.sql' },
+  { table: 'listings',      column: 'buyin_status',   note: 'Added by 007_admin_buyin.sql — Point 3 buy-in flow' },
+  { table: 'listings',      column: 'buyin_seller_payout', note: 'Added by 007_admin_buyin.sql — seller settlement' },
 ];
 
 // ── Helpers ──────────────────────────────────────────────────

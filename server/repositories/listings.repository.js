@@ -88,46 +88,50 @@ export async function findById(id) {
 
 export async function create(data) {
   const pool = await getDb();
-  const [result] = await pool.query(
-    `INSERT INTO listings
-       (seller_id, category_id, title, gpu_model, brand, manufacturer, vram_gb,
-        description, price, is_fixed_price, \`condition\`, quantity, location,
-        allow_meetup, allow_delivery, is_certified, status)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [
-      data.seller_id,
-      data.category_id || null,
-      data.title,
-      data.gpu_model || null,
-      data.brand || null,
-      data.manufacturer || null,
-      data.vram_gb || null,
-      data.description || null,
-      data.price,
-      data.is_fixed_price || false,
-      data.condition || 'used',
-      data.quantity || 1,
-      data.location || null,
-      data.allow_meetup || false,
-      data.allow_delivery || false,
-      data.is_certified || false,
-      data.status || 'pending',
-    ]
-  );
-
-  // Assign a random unique product_id (retry on collision)
-  const listingId = result.insertId;
+  // product_id is NOT NULL (migration 004): generate it up front and
+  // retry the whole insert on collision.
+  let listingId = null;
   for (let attempt = 0; attempt < PID_MAX_ATTEMPTS; attempt++) {
-    const pid = generateProductId();
     try {
-      await pool.query('UPDATE listings SET product_id = ? WHERE id = ?', [pid, listingId]);
+      const [result] = await pool.query(
+        `INSERT INTO listings
+           (product_id, seller_id, category_id, title, gpu_model, brand, manufacturer, vram_gb,
+            description, price, is_fixed_price, \`condition\`, quantity, location,
+            allow_meetup, allow_delivery, is_certified, status)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          generateProductId(),
+          data.seller_id,
+          data.category_id || null,
+          data.title,
+          data.gpu_model || null,
+          data.brand || null,
+          data.manufacturer || null,
+          data.vram_gb || null,
+          data.description || null,
+          data.price,
+          data.is_fixed_price || false,
+          data.condition || 'used',
+          data.quantity || 1,
+          data.location || null,
+          data.allow_meetup || false,
+          data.allow_delivery || false,
+          data.is_certified || false,
+          data.status || 'pending',
+        ]
+      );
+      listingId = result.insertId;
       break;
     } catch (err) {
       if (err.code === 'ER_DUP_ENTRY' && attempt < PID_MAX_ATTEMPTS - 1) continue;
       throw err;
     }
   }
-
+  // Record seller ask price for Point 3 buy-in (column from migration 007;
+  // ignore if migration not yet applied on that database).
+  await pool.query(
+    'UPDATE listings SET buyin_ask_price = ? WHERE id = ? AND buyin_ask_price IS NULL',
+    [data.price, listingId]).catch(() => {});
   return findById(listingId);
 }
 

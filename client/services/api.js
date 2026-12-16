@@ -386,3 +386,12 @@ export async function adminSetQuickReplies(tabType, replies) {
     body: JSON.stringify({ replies }),
   });
 }
+
+
+// ── Point 3: Admin buy-in ──
+export const sellerAcceptBuyin = (id) => apiFetch(`/api/buyin/listings/${id}/buyin-accept`, { method: 'POST' });
+export const sellerRejectBuyin = (id) => apiFetch(`/api/buyin/listings/${id}/buyin-reject`, { method: 'POST' });
+export const adminCounterBuyin = (id, amount) =>
+  adminFetch(`/api/buyin/listings/${id}/buyin-counter`, { method: 'POST', body: JSON.stringify({ amount }) });
+export const adminReceiveBuyin = (id) => adminFetch(`/api/buyin/listings/${id}/buyin-receive`, { method: 'POST' });
+export const adminPaySeller = (id) => adminFetch(`/api/buyin/listings/${id}/buyin-pay`, { method: 'POST' });

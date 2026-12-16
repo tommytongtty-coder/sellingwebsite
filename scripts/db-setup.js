@@ -55,6 +55,7 @@ const SCHEMA_FILES = [
   { path: path.join(DB_ROOT, 'migrations', '004_product_id.sql'),         label: 'Migration: listings.product_id column' },
   { path: path.join(DB_ROOT, 'migrations', '005_admin_only_conversations.sql'), label: 'Migration: admin-only conversations' },
   { path: path.join(DB_ROOT, 'migrations', '006_schema_gaps.sql'),        label: 'Migration: admin_quick_replies, negotiation_events, offers columns' },
+  { path: path.join(DB_ROOT, 'migrations', '007_admin_buyin.sql'),        label: 'Migration: Point 3 admin buy-in columns' },
 ];
 
 const SEED_FILES = [
