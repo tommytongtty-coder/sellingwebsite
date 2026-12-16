@@ -82,7 +82,7 @@ export async function getUserFavorites(userId) {
   const [rows] = await pool.query(
     `SELECT l.id, l.title, l.price, l.status, l.\`condition\`, l.location,
             l.created_at,
-            u.display_name AS seller_name,
+            'Shop Admin' AS seller_name,
             c.name AS category,
             (SELECT li.image_url FROM listing_images li
                WHERE li.listing_id = l.id AND li.is_cover = TRUE

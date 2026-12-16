@@ -53,6 +53,7 @@ const SCHEMA_FILES = [
   { path: path.join(DB_ROOT, 'migrations', '002_full_schema.sql'),        label: 'Schema: 10 tables' },
   { path: path.join(DB_ROOT, 'migrations', '003_conversation_type.sql'),  label: 'Migration: conversations.type column' },
   { path: path.join(DB_ROOT, 'migrations', '004_product_id.sql'),         label: 'Migration: listings.product_id column' },
+  { path: path.join(DB_ROOT, 'migrations', '005_admin_only_conversations.sql'), label: 'Migration: admin-only conversations' },
 ];
 
 const SEED_FILES = [

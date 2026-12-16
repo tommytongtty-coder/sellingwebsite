@@ -1,21 +1,18 @@
 import { Router } from 'express';
-import { requireAuth } from '../middleware/auth';
+import { requireAuth, requireAdmin } from '../middleware/auth';
 import * as offersController from '../controllers/offers.controller';
 
 const router = Router();
 
-router.get('/listing/:listingId', requireAuth, offersController.getOffersForListing);
-router.get('/listing/:listingId/latest', requireAuth, offersController.getLatestOffer);
+// Business model: buyers negotiate only with the shop admin. There is no
+// seller-facing offer endpoint; legacy seller accept/reject/counter and
+// listing-wide offer queries were removed.
 router.get('/listing/:listingId/mine', requireAuth, offersController.getMyOfferForListing);
 router.get('/:id/events', requireAuth, offersController.getOfferEvents);
 router.post('/start', requireAuth, offersController.startNegotiation);
 router.post('/', requireAuth, offersController.createOffer);
 router.put('/:id', requireAuth, offersController.updateOffer);
-router.patch('/:id/status', requireAuth, offersController.updateOfferStatus);
-router.patch('/:id/accept', requireAuth, offersController.acceptOffer);
-router.patch('/:id/reject', requireAuth, offersController.rejectOffer);
-router.post('/:id/counter', requireAuth, offersController.counterOffer);
-router.post('/:id/admin-counter', requireAuth, offersController.adminCounterOffer);
+router.post('/:id/admin-counter', requireAuth, requireAdmin, offersController.adminCounterOffer);
 router.patch('/:id/accept-counter', requireAuth, offersController.acceptCounter);
 router.post('/:id/buyer-counter', requireAuth, offersController.buyerCounter);
 

@@ -25,6 +25,15 @@ export async function getById(req, res, next) {
       return res.status(404).json({ message: 'Listing not found' });
     }
     await listingsService.incrementViews(req.params.id);
+    // Business model: buyers deal only with the shop admin and must not
+    // learn the original seller's identity. Admin and the seller viewing
+    // their own listing keep the full record.
+    const isAdmin = req.auth && req.auth.role === 'admin';
+    const isOwner = req.auth && listing.seller_id === req.auth.id;
+    if (!isAdmin && !isOwner) {
+      const { seller_id, seller_name, seller_avatar, seller_rating, ...publicListing } = listing;
+      return res.json({ ...publicListing, seller_name: 'Shop Admin' });
+    }
     res.json(listing);
   } catch (err) {
     next(err);

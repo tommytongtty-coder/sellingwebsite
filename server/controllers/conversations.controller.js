@@ -15,24 +15,10 @@ export async function getConversation(req, res, next) {
     if (!conversation) {
       return res.status(404).json({ error: 'Conversation not found' });
     }
-    if (conversation.buyer_id !== req.auth.id && conversation.seller_id !== req.auth.id) {
+    if (conversation.type !== 'admin_support' || (conversation.buyer_id !== req.auth.id && conversation.seller_id !== req.auth.id)) {
       return res.status(403).json({ error: 'Not a participant in this conversation' });
     }
     res.json(conversation);
-  } catch (err) {
-    next(err);
-  }
-}
-
-export async function createConversation(req, res, next) {
-  try {
-    const { listing_id, seller_id } = req.body;
-    const conversation = await conversationsService.createConversation({
-      listing_id,
-      buyer_id: req.auth.id,
-      seller_id,
-    });
-    res.status(201).json(conversation);
   } catch (err) {
     next(err);
   }
@@ -44,7 +30,7 @@ export async function getMessages(req, res, next) {
     if (!conversation) {
       return res.status(404).json({ error: 'Conversation not found' });
     }
-    if (conversation.buyer_id !== req.auth.id && conversation.seller_id !== req.auth.id) {
+    if (conversation.type !== 'admin_support' || (conversation.buyer_id !== req.auth.id && conversation.seller_id !== req.auth.id)) {
       return res.status(403).json({ error: 'Not a participant in this conversation' });
     }
     const messages = await conversationsService.getMessages(req.params.id);
@@ -60,7 +46,7 @@ export async function sendMessage(req, res, next) {
     if (!conversation) {
       return res.status(404).json({ error: 'Conversation not found' });
     }
-    if (conversation.buyer_id !== req.auth.id && conversation.seller_id !== req.auth.id) {
+    if (conversation.type !== 'admin_support' || (conversation.buyer_id !== req.auth.id && conversation.seller_id !== req.auth.id)) {
       return res.status(403).json({ error: 'Not a participant in this conversation' });
     }
     const message = await conversationsService.sendMessage({
@@ -104,7 +90,7 @@ export async function markAsRead(req, res, next) {
     if (!conversation) {
       return res.status(404).json({ error: 'Conversation not found' });
     }
-    if (conversation.buyer_id !== req.auth.id && conversation.seller_id !== req.auth.id) {
+    if (conversation.type !== 'admin_support' || (conversation.buyer_id !== req.auth.id && conversation.seller_id !== req.auth.id)) {
       return res.status(403).json({ error: 'Not a participant in this conversation' });
     }
     await conversationsService.markAsRead(req.params.id, req.auth.id);

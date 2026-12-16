@@ -5,7 +5,6 @@ import * as conversationsController from '../controllers/conversations.controlle
 const router = Router();
 
 router.get('/', requireAuth, conversationsController.getConversations);
-router.post('/', requireAuth, conversationsController.createConversation);
 router.post('/listing/:listingId/admin', requireAuth, conversationsController.openAdminChat);
 router.post('/listing/:listingId/buyer-admin', requireAuth, conversationsController.openBuyerAdminChat);
 router.get('/:id', requireAuth, conversationsController.getConversation);

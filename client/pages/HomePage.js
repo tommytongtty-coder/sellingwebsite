@@ -659,7 +659,7 @@ const HomePage = () => {
                     </span>
                   )}
                   <span>
-                    {item.seller_name}
+                    {item.seller_name || 'Shop Admin'}
                     {item.location ? (
                       <span className="listing-seller-location" style={{ display: 'none' }}> · {item.location}</span>
                     ) : null}

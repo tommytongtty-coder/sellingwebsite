@@ -26,7 +26,7 @@ export async function findByUserId(userId) {
           WHERE m2.conversation_id = c.id
           ORDER BY m2.created_at DESC LIMIT 1
        )
-      WHERE c.buyer_id = ? OR c.seller_id = ?
+      WHERE c.type = 'admin_support' AND (c.buyer_id = ? OR c.seller_id = ?)
       ORDER BY c.updated_at DESC`,
     [userId, userId, userId, userId, userId]
   );
@@ -56,7 +56,7 @@ export async function findById(id) {
   return rows[0];
 }
 
-export async function create({ listing_id, buyer_id, seller_id, type = 'buyer_seller' }) {
+export async function create({ listing_id, buyer_id, seller_id, type = 'admin_support' }) {
   const pool = await getDb();
   // INSERT IGNORE + UNIQUE (listing_id, buyer_id) makes this idempotent
   await pool.query(

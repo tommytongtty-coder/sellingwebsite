@@ -186,10 +186,6 @@ export async function createOffer(data) {
   });
 }
 
-export async function getListingOffers(listingId) {
-  return apiFetch(`/api/offers/listing/${listingId}`);
-}
-
 export async function getMyOfferForListing(listingId) {
   return apiFetch(`/api/offers/listing/${listingId}/mine`);
 }
@@ -198,32 +194,6 @@ export async function updateOffer(id, data) {
   return apiFetch(`/api/offers/${id}`, {
     method: 'PUT',
     body: JSON.stringify(data),
-  });
-}
-
-export async function updateOfferStatus(id, status) {
-  return apiFetch(`/api/offers/${id}/status`, {
-    method: 'PATCH',
-    body: JSON.stringify({ status }),
-  });
-}
-
-export async function getLatestOffer(listingId) {
-  return apiFetch(`/api/offers/listing/${listingId}/latest`);
-}
-
-export async function acceptOffer(id) {
-  return apiFetch(`/api/offers/${id}/accept`, { method: 'PATCH' });
-}
-
-export async function rejectOffer(id) {
-  return apiFetch(`/api/offers/${id}/reject`, { method: 'PATCH' });
-}
-
-export async function counterOffer(id, amount, message) {
-  return apiFetch(`/api/offers/${id}/counter`, {
-    method: 'POST',
-    body: JSON.stringify({ amount, message }),
   });
 }
 
@@ -252,13 +222,6 @@ export async function getConversations() {
 
 export async function getConversation(id) {
   return apiFetch(`/api/conversations/${id}`);
-}
-
-export async function createConversation(listingId) {
-  return apiFetch('/api/conversations', {
-    method: 'POST',
-    body: JSON.stringify({ listing_id: listingId }),
-  });
 }
 
 export async function openAdminChat(listingId) {

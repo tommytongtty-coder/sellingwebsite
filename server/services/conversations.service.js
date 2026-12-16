@@ -15,10 +15,6 @@ export async function getConversationById(id) {
   return conversationsRepository.findById(id);
 }
 
-export async function createConversation({ listing_id, buyer_id, seller_id }) {
-  return conversationsRepository.create({ listing_id, buyer_id, seller_id });
-}
-
 // Open or return an existing admin_support conversation for a listing
 export async function openAdminChat(listingId, sellerId) {
   const listing = await listingsRepository.findById(listingId);

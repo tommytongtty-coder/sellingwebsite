@@ -46,13 +46,12 @@ export async function findAll(filters = {}) {
     `SELECT l.id, l.product_id, l.title, l.gpu_model, l.brand, l.price, l.is_fixed_price,
             l.\`condition\`, l.quantity, l.location, l.status, l.views,
             l.created_at, l.updated_at,
-            u.display_name AS seller_name,
+            'Shop Admin' AS seller_name,
             c.name AS category,
             (SELECT li.image_url FROM listing_images li
                WHERE li.listing_id = l.id AND li.is_cover = TRUE
                LIMIT 1) AS cover_image
        FROM listings l
-       JOIN users u ON u.id = l.seller_id
        LEFT JOIN categories c ON c.id = l.category_id
        ${where}
       ORDER BY l.created_at DESC`,

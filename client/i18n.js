@@ -35,6 +35,7 @@ const zhHK = {
   'Make Offer': '出價',
   'Price': '價格',
   'Seller': '賣家',
+  'Sold by the shop': '由店舖出售',
   'Condition': '狀況',
   'Location': '地點',
   'Deal Type': '交易方式',

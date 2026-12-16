@@ -310,13 +310,11 @@ const ListingPage = () => {
                     width: '38px',
                   }}
                 >
-                  {(listing.seller_name || '?')[0].toUpperCase()}
+                  {'S'}
                 </div>
                 <div>
-                  <div style={{ fontSize: '15px', fontWeight: 700 }}>{listing.seller_name}</div>
-                  <div style={{ color: '#64748b', fontSize: '13px' }}>
-                    {'\u2605'} {Number(listing.seller_rating || 0).toFixed(1)}
-                  </div>
+                  <div style={{ fontSize: '15px', fontWeight: 700 }}>{listing.seller_name || 'Shop Admin'}</div>
+                  <div style={{ color: '#64748b', fontSize: '13px' }}>{t('Sold by the shop')}</div>
                 </div>
               </div>
             </div>
