@@ -125,6 +125,8 @@ const zhHK = {
   'Description': '商品描述',
   'No photos': '沒有照片',
   'Fixed price': '固定價格',
+  'Your asking price to the shop': '你開俾店舖嘅價',
+  'The shop admin will counter your asking price; you accept or reject before handing over the item': '店長會還價，你接受先交貨俾店舖，收貨後結算付款',
   'Open to offers': '可議價',
   'views': '次瀏覽',
   'GPU Model': '顯示卡型號',
