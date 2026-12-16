@@ -29,46 +29,46 @@ INSERT IGNORE INTO categories (id, name, slug, parent_id) VALUES
 
 -- ── Listings ─────────────────────────────────────────────────
 INSERT IGNORE INTO listings
-  (id, seller_id, category_id, title, gpu_model, brand, manufacturer, vram_gb,
+  (id, product_id, seller_id, category_id, title, gpu_model, brand, manufacturer, vram_gb,
    description, price, is_fixed_price, `condition`, quantity, location,
    allow_meetup, allow_delivery, is_certified, status, views)
 VALUES
-  (1, 2, 2,
+  (1, 'P-10001', 2, 2,
    'ASUS Dual GeForce RTX 4070 Super 12GB',
    'RTX 4070 Super', 'ASUS', 'NVIDIA', 12,
    'Used for about 6 months, runs perfectly. Never overclocked. Original box included.',
    4980.00, FALSE, 'used', 1, 'Mong Kok',
    TRUE, TRUE, TRUE, 'active', 156),
 
-  (2, 3, 2,
+  (2, 'P-10002', 3, 2,
    'MSI GeForce RTX 3080 Ti Ventus 3X',
    'RTX 3080 Ti', 'MSI', 'NVIDIA', 12,
    'Great condition, upgrading to 5000 series. Price negotiable.',
    3580.00, FALSE, 'used', 1, 'Kwun Tong',
    TRUE, FALSE, FALSE, 'active', 89),
 
-  (3, 4, 2,
+  (3, 'P-10003', 4, 2,
    'SAPPHIRE NITRO+ Radeon RX 7900 XT',
    'RX 7900 XT', 'SAPPHIRE', 'AMD', 20,
    'Like new condition, barely used for gaming. All accessories included.',
    4888.00, TRUE, 'like_new', 1, 'Central',
    FALSE, TRUE, TRUE, 'active', 234),
 
-  (4, 5, 2,
+  (4, 'P-10004', 5, 2,
    'EVGA GeForce GTX 1080 Ti SC Black',
    'GTX 1080 Ti', 'EVGA', 'NVIDIA', 11,
    'Reliable workhorse GPU. Perfect for budget builds. Meet at Tsuen Wan MTR.',
    1180.00, FALSE, 'used', 1, 'Tsuen Wan',
    TRUE, FALSE, FALSE, 'active', 312),
 
-  (5, 6, 2,
+  (5, 'P-10005', 6, 2,
    'PNY RTX 5060 Ti RGB OC 8GB',
    'RTX 5060 Ti', 'PNY', 'NVIDIA', 8,
    'Brand new, sealed in box. Latest generation card.',
    3280.00, TRUE, 'new', 1, 'Sha Tin',
    TRUE, TRUE, TRUE, 'active', 67),
 
-  (6, 7, 2,
+  (6, 'P-10006', 7, 2,
    'Gigabyte Radeon RX 7800 XT Gaming OC',
    'RX 7800 XT', 'Gigabyte', 'AMD', 16,
    'Open to offers. Used for 3 months, selling because switching to NVIDIA.',

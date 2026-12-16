@@ -20,10 +20,11 @@ const MessageThread = ({ messages, currentUserId, onSend, height = '420px', draf
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const bottomRef = useRef(null);
+  const inputRef = useRef(null);
 
   // Expose setDraft to parent via ref so quick-reply pills can inject text
   useEffect(() => {
-    if (draftRef) draftRef.current = setDraft;
+    if (draftRef) draftRef.current = (updater) => { setDraft(updater); if (inputRef.current) inputRef.current.focus(); };
     return () => { if (draftRef) draftRef.current = null; };
   }, [draftRef]);
 
@@ -41,14 +42,14 @@ const MessageThread = ({ messages, currentUserId, onSend, height = '420px', draf
     setSending(true);
     setError('');
     Promise.resolve(onSend(body))
-      .then(() => setDraft(''))
+      .then(() => { setDraft(''); if (inputRef.current) inputRef.current.focus(); })
       .catch((err) => setError(err.message || 'Failed to send'))
       .finally(() => setSending(false));
   };
 
   return (
     <>
-      <div style={{ display: 'grid', gap: '12px', height, overflowY: 'auto', padding: '20px 22px' }}>
+      <div className="message-scroll" style={{ display: 'grid', gap: '12px', height, overflowY: 'auto', padding: '20px 22px' }}>
         {messages.length === 0 && (
           <div style={{ color: '#94a3b8', fontSize: '14px', textAlign: 'center' }}>
             {t('No messages yet.')}
@@ -61,7 +62,7 @@ const MessageThread = ({ messages, currentUserId, onSend, height = '420px', draf
               key={msg.id}
               style={{ display: 'flex', justifyContent: mine ? 'flex-end' : 'flex-start' }}
             >
-              <div style={{ maxWidth: '78%' }}>
+              <div className="message-bubble-wrap" style={{ maxWidth: '78%' }}>
                 <div
                   style={{
                     background: mine ? 'linear-gradient(135deg, #8b5cf6, #ec4899)' : '#f1f5f9',
@@ -72,6 +73,7 @@ const MessageThread = ({ messages, currentUserId, onSend, height = '420px', draf
                     padding: '11px 14px',
                     whiteSpace: 'pre-wrap',
                     wordBreak: 'break-word',
+                    overflowWrap: 'anywhere',
                   }}
                 >
                   {msg.body}
@@ -96,6 +98,7 @@ const MessageThread = ({ messages, currentUserId, onSend, height = '420px', draf
       {renderAboveInput || null}
 
       <form
+        className="message-composer"
         onSubmit={handleSubmit}
         style={{ borderTop: '1px solid #eef2f7', display: 'grid', gap: '10px', padding: '16px 22px' }}
       >
@@ -104,6 +107,9 @@ const MessageThread = ({ messages, currentUserId, onSend, height = '420px', draf
         )}
         <div style={{ display: 'flex', gap: '10px' }}>
           <input
+            ref={inputRef}
+            enterKeyHint="send"
+            className="message-input flex-input"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             placeholder={t('Write a message...')}
@@ -120,6 +126,7 @@ const MessageThread = ({ messages, currentUserId, onSend, height = '420px', draf
             }}
           />
           <button
+            className="message-send"
             type="submit"
             disabled={sending || !draft.trim()}
             style={{

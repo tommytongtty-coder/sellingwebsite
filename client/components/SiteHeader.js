@@ -44,6 +44,7 @@ const SiteHeader = () => {
           }}
         >
           <div
+            className="top-nav-logo"
             style={{
               alignItems: 'center',
               background: 'linear-gradient(135deg, #8b5cf6, #ec4899)',
@@ -60,10 +61,10 @@ const SiteHeader = () => {
             M
           </div>
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: '22px', fontWeight: 700, lineHeight: 1, whiteSpace: 'nowrap' }}>
+            <div className="top-nav-title" style={{ fontSize: '22px', fontWeight: 700, lineHeight: 1, whiteSpace: 'nowrap' }}>
               {t('Market')}
             </div>
-            <div style={{ color: '#94a3b8', fontSize: '11px', marginTop: '4px', whiteSpace: 'nowrap' }}>
+            <div className="top-nav-tagline" style={{ color: '#94a3b8', fontSize: '11px', marginTop: '4px', whiteSpace: 'nowrap' }}>
               {t('buy. sell. upgrade.')}
             </div>
           </div>

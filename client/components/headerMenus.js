@@ -79,7 +79,7 @@ export const LanguageMenu = () => {
   useCloseOnOutsideClick(ref, () => setOpen(false), open);
 
   return (
-    <div ref={ref} style={{ position: 'relative' }}>
+    <div ref={ref} className="language-menu" style={{ position: 'relative' }}>
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
@@ -90,7 +90,7 @@ export const LanguageMenu = () => {
         <span style={{ color: '#94a3b8', fontSize: '10px' }}>&#9660;</span>
       </button>
       {open && (
-        <div style={{ ...dropdownPanel, minWidth: '150px' }}>
+        <div className="dropdown-panel" style={{ ...dropdownPanel, minWidth: '150px' }}>
           {LANGUAGES.map((lang) => (
             <button
               key={lang.code}
@@ -147,11 +147,11 @@ export const AccountMenu = ({ items = [] }) => {
         >
           {(user.display_name || user.username || '?')[0].toUpperCase()}
         </div>
-        {user.display_name || user.username}
+        <span className="account-name">{user.display_name || user.username}</span>
         <span style={{ color: '#94a3b8', fontSize: '10px' }}>&#9660;</span>
       </button>
       {open && (
-        <div style={{ ...dropdownPanel, minWidth: '170px' }}>
+        <div className="dropdown-panel" style={{ ...dropdownPanel, minWidth: '170px' }}>
           {items.map((item) => (
             item.to ? (
               <Link key={item.key} to={item.to} onClick={() => setOpen(false)} style={menuItemStyle}>

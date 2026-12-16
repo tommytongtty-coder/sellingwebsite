@@ -20,6 +20,7 @@ const StatusTag = ({ status, size = 'md' }) => {
 
   return (
     <span
+      className="status-tag"
       style={{
         background: st.bg,
         borderRadius: '999px',

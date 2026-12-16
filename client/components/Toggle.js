@@ -1,7 +1,13 @@
 import React from 'react';
 
-const Toggle = ({ checked, onChange }) => (
+const Toggle = ({ checked, onChange, label }) => (
   <div
+    className="toggle"
+    role="switch"
+    aria-checked={checked}
+    aria-label={label}
+    tabIndex={0}
+    onKeyDown={(e) => { if (!e.repeat && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onChange(!checked); } }}
     onClick={() => onChange(!checked)}
     style={{
       background: checked

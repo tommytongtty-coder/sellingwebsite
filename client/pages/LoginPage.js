@@ -57,8 +57,8 @@ const LoginPage = () => {
       }}
     >
       <SiteHeader />
-      <div style={{ ...shell, maxWidth: '440px', paddingBottom: '60px', paddingTop: '60px' }}>
-        <div style={{ ...card, padding: '36px' }}>
+      <div className="page-shell auth-shell" style={{ ...shell, maxWidth: '440px', paddingBottom: '60px', paddingTop: '60px' }}>
+        <div className="auth-card" style={{ ...card, padding: '36px' }}>
           <h1 style={{ fontSize: '26px', fontWeight: 700, margin: '0 0 6px', textAlign: 'center' }}>
             Welcome back
           </h1>
@@ -84,10 +84,11 @@ const LoginPage = () => {
 
           <form onSubmit={handleSubmit} style={{ display: 'grid', gap: '14px' }}>
             <div>
-              <label style={{ color: '#374151', display: 'block', fontSize: '14px', fontWeight: 600, marginBottom: '6px' }}>
+              <label htmlFor="login-email" style={{ color: '#374151', display: 'block', fontSize: '14px', fontWeight: 600, marginBottom: '6px' }}>
                 Email / Username
               </label>
               <input
+                id="login-email"
                 type="text"
                 placeholder="you@example.com or username"
                 value={email}
@@ -97,10 +98,11 @@ const LoginPage = () => {
               />
             </div>
             <div>
-              <label style={{ color: '#374151', display: 'block', fontSize: '14px', fontWeight: 600, marginBottom: '6px' }}>
+              <label htmlFor="login-password" style={{ color: '#374151', display: 'block', fontSize: '14px', fontWeight: 600, marginBottom: '6px' }}>
                 Password
               </label>
               <input
+                id="login-password"
                 type="password"
                 placeholder="Enter your password"
                 value={password}
@@ -130,7 +132,7 @@ const LoginPage = () => {
 
           <p style={{ color: '#64748b', fontSize: '14px', marginTop: '22px', textAlign: 'center' }}>
             Don&apos;t have an account?{' '}
-            <Link to="/register" style={{ color: '#8b5cf6', fontWeight: 600, textDecoration: 'none' }}>
+            <Link className="auth-switch-link" to="/register" style={{ color: '#8b5cf6', fontWeight: 600, textDecoration: 'none' }}>
               Sign up
             </Link>
           </p>

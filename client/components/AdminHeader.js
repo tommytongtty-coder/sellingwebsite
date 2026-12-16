@@ -9,11 +9,11 @@ import { LanguageMenu, pillButton } from './headerMenus';
 // you are looking at the moderation console and not the storefront.
 const BAR_BG = '#0b1020';
 
-const AdminHeader = ({ tabs, activeTab, onTabChange, search, onSearchChange, admin, onSignOut }) => {
+const AdminHeader = ({ tabs, activeTab, onTabChange, search, onSearchChange, showSearch = true, admin, onSignOut }) => {
   const { t } = useLanguage();
 
   return (
-    <header
+    <header className="admin-header"
       style={{
         background: BAR_BG,
         borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
@@ -21,7 +21,7 @@ const AdminHeader = ({ tabs, activeTab, onTabChange, search, onSearchChange, adm
       }}
     >
       <div
-        className="top-nav"
+        className="top-nav admin-top-nav"
         style={{
           ...shell,
           display: 'flex',
@@ -32,8 +32,8 @@ const AdminHeader = ({ tabs, activeTab, onTabChange, search, onSearchChange, adm
         }}
       >
         {/* ── Row 1: brand, nav, actions ── */}
-        <div style={{ alignItems: 'center', display: 'flex', gap: '18px', minHeight: '52px' }}>
-          <div style={{ alignItems: 'center', display: 'flex', gap: '10px' }}>
+        <div className="admin-header-row" style={{ alignItems: 'center', display: 'flex', gap: '18px', minHeight: '52px' }}>
+          <div className="admin-brand" style={{ alignItems: 'center', display: 'flex', gap: '10px' }}>
             <div
               style={{
                 alignItems: 'center',
@@ -68,11 +68,13 @@ const AdminHeader = ({ tabs, activeTab, onTabChange, search, onSearchChange, adm
             </span>
           </div>
 
-          <nav style={{ alignItems: 'center', display: 'flex', gap: '4px', marginLeft: '14px' }}>
+          <nav className="admin-tabs" role="tablist" style={{ alignItems: 'center', display: 'flex', gap: '4px', marginLeft: '14px' }}>
             {tabs.map((tab) => (
               <button
                 key={tab}
                 type="button"
+                role="tab"
+                aria-selected={activeTab === tab}
                 onClick={() => onTabChange(tab)}
                 style={{
                   background: activeTab === tab ? 'rgba(255, 255, 255, 0.1)' : 'transparent',
@@ -94,13 +96,13 @@ const AdminHeader = ({ tabs, activeTab, onTabChange, search, onSearchChange, adm
           <div style={{ flex: 1 }} />
 
           <div
-            className="nav-actions"
+            className="nav-actions admin-actions"
             style={{ alignItems: 'center', display: 'flex', gap: '12px' }}
           >
             <LanguageMenu />
             {admin && (
               <div style={{ ...pillButton, cursor: 'default', padding: '5px 6px 5px 14px' }}>
-                <span>{admin.username}</span>
+                <span className="admin-username">{admin.username}</span>
                 <button
                   type="button"
                   onClick={onSignOut}
@@ -137,8 +139,10 @@ const AdminHeader = ({ tabs, activeTab, onTabChange, search, onSearchChange, adm
           </div>
         </div>
 
-        {/* ── Row 2: admin search ── */}
+        {/* ── Row 2: admin search (products tab only) ── */}
+        {showSearch && (
         <div
+          className="admin-search"
           style={{
             alignItems: 'center',
             background: 'rgba(255, 255, 255, 0.06)',
@@ -150,6 +154,7 @@ const AdminHeader = ({ tabs, activeTab, onTabChange, search, onSearchChange, adm
           }}
         >
           <input
+            className="flex-input"
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder={t('Search by title, seller, or ID')}
@@ -185,6 +190,7 @@ const AdminHeader = ({ tabs, activeTab, onTabChange, search, onSearchChange, adm
             <span />
           )}
         </div>
+        )}
       </div>
     </header>
   );

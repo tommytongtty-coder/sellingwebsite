@@ -182,8 +182,8 @@ const SellPage = () => {
         }}
       >
         <SiteHeader />
-        <div style={{ ...shell, maxWidth: '520px', paddingBottom: '60px', paddingTop: '80px', textAlign: 'center' }}>
-          <div style={{ ...card, padding: '48px 36px' }}>
+        <div className="page-shell sell-success-shell" style={{ ...shell, maxWidth: '520px', paddingBottom: '60px', paddingTop: '80px', textAlign: 'center' }}>
+          <div className="sell-success-card" style={{ ...card, padding: '48px 36px' }}>
             <div
               style={{
                 alignItems: 'center',
@@ -207,7 +207,7 @@ const SellPage = () => {
             <p style={{ color: '#64748b', fontSize: '15px', lineHeight: 1.6, margin: '0 0 28px' }}>
               {t('Your listing is now pending review. Once approved by an admin, it will appear on the marketplace.')}
             </p>
-            <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
+            <div className="sell-success-actions" style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
               <button
                 onClick={() => history.push('/user')}
                 style={{
@@ -257,19 +257,20 @@ const SellPage = () => {
     >
       <SiteHeader />
 
-      <div style={{ ...shell, paddingBottom: '60px', paddingTop: '28px' }}>
+      <div className="page-shell" style={{ ...shell, paddingBottom: '60px', paddingTop: '28px' }}>
         {/* Breadcrumb */}
-        <div style={{ color: '#7c3aed', fontSize: '13px', fontWeight: 700, marginBottom: '18px' }}>
+        <div className="breadcrumb" style={{ color: '#7c3aed', fontSize: '13px', fontWeight: 700, marginBottom: '18px' }}>
           <Link to="/" style={{ color: '#7c3aed', textDecoration: 'none' }}>{t('Listings')}</Link>
           {' / '}{t('PC Parts')}{' / '}
           <span style={{ color: '#111827' }}>{t('Sell GPU')}</span>
         </div>
 
-        <h1 style={{ fontSize: '32px', fontWeight: 700, margin: '0 0 28px' }}>
+        <h1 className="sell-title" style={{ fontSize: '32px', fontWeight: 700, margin: '0 0 28px' }}>
           {t('List your GPU')}
         </h1>
 
         <div
+          className="sell-layout"
           style={{
             alignItems: 'start',
             display: 'grid',
@@ -278,8 +279,9 @@ const SellPage = () => {
           }}
         >
           {/* ── LEFT: photo upload ── */}
-          <div style={{ ...card, padding: '22px' }}>
+          <div className="sell-card" style={{ ...card, padding: '22px' }}>
             <div
+              className="sell-upload"
               onClick={() => fileInputRef.current && fileInputRef.current.click()}
               style={{
                 alignItems: 'center',
@@ -361,6 +363,7 @@ const SellPage = () => {
                       }}
                     />
                     <button
+                      className="sell-thumb-remove"
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
@@ -427,7 +430,7 @@ const SellPage = () => {
           <div style={{ display: 'grid', gap: '18px' }}>
 
             {/* Category */}
-            <div style={{ ...card, padding: '24px' }}>
+            <div className="sell-card" style={{ ...card, padding: '24px' }}>
               <div style={{ fontSize: '18px', fontWeight: 700, marginBottom: '16px' }}>
                 {t('Category')}
               </div>
@@ -457,7 +460,7 @@ const SellPage = () => {
             </div>
 
             {/* Condition */}
-            <div style={{ ...card, padding: '24px' }}>
+            <div className="sell-card" style={{ ...card, padding: '24px' }}>
               <div style={{ fontSize: '18px', fontWeight: 700, marginBottom: '6px' }}>
                 {t('Condition')}
               </div>
@@ -467,7 +470,12 @@ const SellPage = () => {
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
                 {['New', 'Like New', 'Used', 'Open Box'].map((c) => (
                   <span
+                    className="sell-pill"
                     key={c}
+                    role="button"
+                    tabIndex={0}
+                    aria-pressed={condition === c}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setCondition(c); } }}
                     onClick={() => setCondition(c)}
                     style={{
                       background: condition === c ? '#111827' : '#fff',
@@ -491,7 +499,7 @@ const SellPage = () => {
             </div>
 
             {/* Item details */}
-            <div style={{ ...card, padding: '24px' }}>
+            <div className="sell-card" style={{ ...card, padding: '24px' }}>
               <div style={{ fontSize: '18px', fontWeight: 700, marginBottom: '18px' }}>
                 {t('Item details')}
               </div>
@@ -504,6 +512,7 @@ const SellPage = () => {
                 />
 
                 <select
+                  className="sell-select"
                   value={gpuModel}
                   onChange={(e) => setGpuModel(e.target.value)}
                   style={{
@@ -519,8 +528,9 @@ const SellPage = () => {
                   ))}
                 </select>
 
-                <div style={{ display: 'grid', gap: '12px', gridTemplateColumns: '1fr 1fr' }}>
+                <div className="sell-two-col" style={{ display: 'grid', gap: '12px', gridTemplateColumns: '1fr 1fr' }}>
                   <select
+                    className="sell-select"
                     value={brand}
                     onChange={(e) => setBrand(e.target.value)}
                     style={{
@@ -538,6 +548,7 @@ const SellPage = () => {
                   </select>
 
                   <select
+                    className="sell-select"
                     value={vram}
                     onChange={(e) => setVram(e.target.value)}
                     style={{
@@ -556,6 +567,7 @@ const SellPage = () => {
                 </div>
 
                 <select
+                  className="sell-select"
                   value={manufacturer}
                   onChange={(e) => setManufacturer(e.target.value)}
                   style={{
@@ -584,6 +596,7 @@ const SellPage = () => {
                 />
 
                 <label
+                  className="sell-checkbox-row"
                   style={{
                     alignItems: 'flex-start',
                     cursor: 'pointer',
@@ -592,6 +605,7 @@ const SellPage = () => {
                   }}
                 >
                   <input
+                    className="sell-checkbox"
                     type="checkbox"
                     checked={multipleQty}
                     onChange={(e) => setMultipleQty(e.target.checked)}
@@ -616,7 +630,7 @@ const SellPage = () => {
             </div>
 
             {/* Price */}
-            <div style={{ ...card, padding: '24px' }}>
+            <div className="sell-card" style={{ ...card, padding: '24px' }}>
               <div
                 style={{
                   alignItems: 'center',
@@ -636,7 +650,12 @@ const SellPage = () => {
                   const label = mode === 'For Sale' ? t('For Sale') : t('For Free');
                   return (
                   <span
+                    className="sell-pill"
                     key={mode}
+                    role="button"
+                    tabIndex={0}
+                    aria-pressed={priceMode === mode}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setPriceMode(mode); } }}
                     onClick={() => setPriceMode(mode)}
                     style={{
                       background:
@@ -681,6 +700,8 @@ const SellPage = () => {
                   </span>
                   <input
                     type="number"
+                    inputMode="decimal"
+                    className="sell-price-input"
                     placeholder={t('Price of your listing')}
                     value={price}
                     onChange={(e) => setPrice(e.target.value)}
@@ -704,12 +725,12 @@ const SellPage = () => {
                     {t('Buyers can only make an offer at your listed price')}
                   </div>
                 </div>
-                <Toggle checked={fixedPrice} onChange={setFixedPrice} />
+                <Toggle checked={fixedPrice} onChange={setFixedPrice} label="Fixed price" />
               </div>
             </div>
 
             {/* Deal methods */}
-            <div style={{ ...card, padding: '24px' }}>
+            <div className="sell-card" style={{ ...card, padding: '24px' }}>
               <div style={{ fontSize: '18px', fontWeight: 700, marginBottom: '18px' }}>
                 {t('Deal methods')}
               </div>
@@ -725,12 +746,12 @@ const SellPage = () => {
                 }}
               >
                 <div style={{ fontSize: '15px', fontWeight: 600 }}>{t('Meet-up')}</div>
-                <Toggle checked={meetup} onChange={setMeetup} />
+                <Toggle checked={meetup} onChange={setMeetup} label="Meet-up" />
               </div>
 
               <div style={{ alignItems: 'center', display: 'flex', justifyContent: 'space-between' }}>
                 <div style={{ fontSize: '15px', fontWeight: 600 }}>{t('Delivery')}</div>
-                <Toggle checked={delivery} onChange={setDelivery} />
+                <Toggle checked={delivery} onChange={setDelivery} label="Delivery" />
               </div>
             </div>
 
@@ -751,8 +772,9 @@ const SellPage = () => {
             )}
 
             {/* List now */}
-            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <div className="sell-submit-wrap" style={{ display: 'flex', justifyContent: 'flex-end' }}>
               <button
+                className="sell-submit"
                 onClick={handleSubmit}
                 disabled={submitting}
                 style={{

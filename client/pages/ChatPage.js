@@ -65,8 +65,8 @@ const ChatPage = () => {
     >
       <SiteHeader />
 
-      <div style={{ ...shell, maxWidth: '820px', paddingBottom: '60px', paddingTop: '28px' }}>
-        <div style={{ color: '#7c3aed', fontSize: '13px', fontWeight: 700, marginBottom: '18px' }}>
+      <div className="page-shell" style={{ ...shell, maxWidth: '820px', paddingBottom: '60px', paddingTop: '28px' }}>
+        <div className="breadcrumb" style={{ color: '#7c3aed', fontSize: '13px', fontWeight: 700, marginBottom: '18px' }}>
           <Link to="/user" style={{ color: '#7c3aed', textDecoration: 'none' }}>
             {t('My listings')}
           </Link>
@@ -92,15 +92,15 @@ const ChatPage = () => {
         )}
 
         {loading && !conversation && (
-          <div style={{ ...card, color: '#94a3b8', padding: '40px', textAlign: 'center' }}>
+          <div className="empty-card" style={{ ...card, color: '#94a3b8', padding: '40px', textAlign: 'center' }}>
             {t('Loading listings...')}
           </div>
         )}
 
         {conversation && (
           <section style={{ ...card, overflow: 'hidden' }}>
-            <div style={{ borderBottom: '1px solid #eef2f7', padding: '20px 22px' }}>
-              <div style={{ alignItems: 'center', display: 'flex', gap: '10px', marginBottom: '14px' }}>
+            <div className="chat-head" style={{ borderBottom: '1px solid #eef2f7', padding: '20px 22px' }}>
+              <div className="chat-heading" style={{ alignItems: 'center', display: 'flex', gap: '10px', marginBottom: '14px' }}>
                 <div style={{ fontSize: '17px', fontWeight: 700 }}>
                   {isAdminThread ? t('Shop Admin') : otherName}
                 </div>
@@ -123,6 +123,7 @@ const ChatPage = () => {
 
               {/* Item detail card (non-clickable) */}
               <div
+                className="item-summary"
                 style={{
                   background: '#f8fafc',
                   border: '1px solid #e2e8f0',
