@@ -12,7 +12,7 @@
  *   node scripts/db-setup.js --dry-run           # show what would run, don't execute
  *
  * Safety:
- *   - Refuses to run if any of the 10 expected tables already exist (use --force to override)
+ *   - Refuses to run if any of the 12 expected tables already exist (use --force to override)
  *   - Prints each file before executing so you can see exactly what's happening
  *   - Never reads or prints the database password
  */
@@ -54,6 +54,7 @@ const SCHEMA_FILES = [
   { path: path.join(DB_ROOT, 'migrations', '003_conversation_type.sql'),  label: 'Migration: conversations.type column' },
   { path: path.join(DB_ROOT, 'migrations', '004_product_id.sql'),         label: 'Migration: listings.product_id column' },
   { path: path.join(DB_ROOT, 'migrations', '005_admin_only_conversations.sql'), label: 'Migration: admin-only conversations' },
+  { path: path.join(DB_ROOT, 'migrations', '006_schema_gaps.sql'),        label: 'Migration: admin_quick_replies, negotiation_events, offers columns' },
 ];
 
 const SEED_FILES = [
@@ -67,7 +68,7 @@ const ADMIN_FILES = [
 const EXPECTED_TABLES = [
   'users', 'categories', 'listings', 'listing_images',
   'favorites', 'offers', 'conversations', 'messages',
-  'reports', 'admin_logs',
+  'reports', 'admin_logs', 'admin_quick_replies', 'negotiation_events',
 ];
 
 // ── Parse flags ──────────────────────────────────────────────
@@ -167,7 +168,7 @@ async function main() {
     const tables = rows.map(r => Object.values(r)[0]);
     const present = EXPECTED_TABLES.filter(t => tables.includes(t));
     const missing = EXPECTED_TABLES.filter(t => !tables.includes(t));
-    console.log(`Tables: ${present.length}/10 present`);
+    console.log(`Tables: ${present.length}/12 present`);
     if (missing.length > 0) console.log(`Missing: ${missing.join(', ')}`);
 
     for (const t of present) {

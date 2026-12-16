@@ -4,7 +4,7 @@ export async function findByUserId(userId) {
   const pool = await getDb();
   const [rows] = await pool.query(
     `SELECT f.id, f.listing_id, f.created_at,
-            l.title, l.price, l.condition_type AS \`condition\`, l.location
+            l.title, l.price, l.\`condition\`, l.location
        FROM favorites f
        JOIN listings l ON l.id = f.listing_id
       WHERE f.user_id = ?

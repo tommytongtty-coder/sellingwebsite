@@ -3,7 +3,7 @@
  *
  * Loads .env, connects to the configured MySQL database, and reports:
  *   - Connection info (host, port, database, SSL, MySQL version)
- *   - Which of the 10 expected tables exist
+ *   - Which of the 12 expected tables exist
  *   - Critical column checks (conversations.type, listings.is_certified, etc.)
  *   - Row counts per table
  *   - Whether an admin user exists
@@ -52,7 +52,7 @@ const cfg = {
 const EXPECTED_TABLES = [
   'users', 'categories', 'listings', 'listing_images',
   'favorites', 'offers', 'conversations', 'messages',
-  'reports', 'admin_logs',
+  'reports', 'admin_logs', 'admin_quick_replies', 'negotiation_events',
 ];
 
 // Critical columns that migrations add or that the app relies on
@@ -67,6 +67,11 @@ const CRITICAL_COLUMNS = [
   { table: 'admin_logs',    column: 'old_value',      note: 'JSON column — requires MySQL 5.7+' },
   { table: 'admin_logs',    column: 'new_value',      note: 'JSON column — requires MySQL 5.7+' },
   { table: 'users',         column: 'role',           note: 'ENUM: buyer/seller/admin' },
+  { table: 'offers',        column: 'ref_number',     note: 'Added by 006_schema_gaps.sql — negotiation reference' },
+  { table: 'offers',        column: 'offered_by',     note: 'Added by 006_schema_gaps.sql' },
+  { table: 'offers',        column: 'delivery',       note: 'Added by 006_schema_gaps.sql' },
+  { table: 'offers',        column: 'payment',        note: 'Added by 006_schema_gaps.sql' },
+  { table: 'offers',        column: 'installation',   note: 'Added by 006_schema_gaps.sql' },
 ];
 
 // ── Helpers ──────────────────────────────────────────────────
@@ -234,7 +239,7 @@ async function main() {
   const colOk = columnIssues.length === 0;
 
   if (tableOk && colOk) {
-    ok('Schema looks compatible — all 10 tables and critical columns present.');
+    ok('Schema looks compatible — all 12 tables and critical columns present.');
     console.log('  The app should be able to connect and operate normally.');
   } else {
     if (!tableOk) {
@@ -255,7 +260,7 @@ async function main() {
       console.log('    2. database/migrations/003_conversation_type.sql  (adds conversations.type column)');
     }
     console.log('\n  ⚠  Do NOT run 002_full_schema.sql against a database with existing data you want to keep.');
-    console.log('     It drops all 10 tables before recreating them.');
+    console.log('     It drops all 12 tables before recreating them.');
   }
 
   console.log();
