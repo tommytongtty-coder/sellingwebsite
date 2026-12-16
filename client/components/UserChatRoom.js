@@ -5,6 +5,7 @@ import StatusTag from './StatusTag';
 import { useLanguage } from '../i18n';
 
 function formatPrice(price) {
+  if (price == null || price === '') return '';
   const n = Number(price);
   return isNaN(n) ? price : 'HK$' + n.toLocaleString('en-HK', { maximumFractionDigits: 0 });
 }
@@ -205,7 +206,7 @@ const UserChatRoom = ({ conversations, selected, messages, currentUserId, onSele
               {productCard(selected, false)}
               {specTags.length > 0 && (
                 <div className="admin-chat-tags">
-                  {specTags.map((tag) => <span key={tag} className="admin-chat-tag">{tag}</span>)}
+                  {specTags.map((tag, i) => <span key={`${tag}-${i}`} className="admin-chat-tag">{tag}</span>)}
                 </div>
               )}
               {selected.listing_description && <p className="admin-chat-desc">{selected.listing_description}</p>}

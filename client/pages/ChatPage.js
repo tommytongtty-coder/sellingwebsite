@@ -28,20 +28,23 @@ const ChatPage = () => {
   useEffect(() => {
     if (!user) return;
     setLoading(true);
+    let loadError = '';
     Promise.all([
       getConversations().catch(() => []),
-      id ? getConversation(id) : Promise.resolve(null),
-      loadMessages(),
+      // A bad/stale conversation id must not lose the whole list:
+      // keep the error, fall back to the first conversation.
+      id ? getConversation(id).catch((err) => { loadError = err.message || 'Failed to load conversation'; return null; }) : Promise.resolve(null),
+      loadMessages().catch(() => {}),
     ])
       .then(([list, conv]) => {
         const rows = Array.isArray(list) ? list : [];
         setConversations(rows);
         setConversation(conv || rows[0] || null);
-        if (!id && rows[0]) {
+        if (!conv && rows[0]) {
           getConversation(rows[0].id).then(setConversation).catch(() => {});
           getMessages(rows[0].id).then(setMessages).catch(() => {});
         }
-        setError('');
+        setError(loadError);
       })
       .catch((err) => setError(err.message || 'Failed to load conversation'))
       .finally(() => setLoading(false));
