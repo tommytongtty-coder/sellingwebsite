@@ -69,8 +69,8 @@ const RegisterPage = () => {
       }}
     >
       <SiteHeader />
-      <div style={{ ...shell, maxWidth: '440px', paddingBottom: '60px', paddingTop: '60px' }}>
-        <div style={{ ...card, padding: '36px' }}>
+      <div className="page-shell auth-shell" style={{ ...shell, maxWidth: '440px', paddingBottom: '60px', paddingTop: '60px' }}>
+        <div className="auth-card" style={{ ...card, padding: '36px' }}>
           <h1 style={{ fontSize: '26px', fontWeight: 700, margin: '0 0 6px', textAlign: 'center' }}>
             Create an account
           </h1>
@@ -106,6 +106,7 @@ const RegisterPage = () => {
                   { value: 'buyer', label: 'Buy GPUs' },
                 ].map((opt) => (
                   <span
+                    className="register-role-pill"
                     key={opt.value}
                     onClick={() => setRole(opt.value)}
                     style={{
@@ -184,6 +185,8 @@ const RegisterPage = () => {
               </label>
               <input
                 type="tel"
+                autoComplete="tel"
+                inputMode="tel"
                 placeholder="e.g. +852 9123 4567"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
@@ -213,7 +216,7 @@ const RegisterPage = () => {
 
           <p style={{ color: '#64748b', fontSize: '14px', marginTop: '22px', textAlign: 'center' }}>
             Already have an account?{' '}
-            <Link to="/login" style={{ color: '#8b5cf6', fontWeight: 600, textDecoration: 'none' }}>
+            <Link className="auth-switch-link" to="/login" style={{ color: '#8b5cf6', fontWeight: 600, textDecoration: 'none' }}>
               Log in
             </Link>
           </p>

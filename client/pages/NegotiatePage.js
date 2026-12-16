@@ -35,8 +35,13 @@ function formatCondition(c) {
 
 // Shared styles
 const radioRow = {
-  alignItems: 'center', cursor: 'pointer', display: 'flex',
-  fontSize: '14px', gap: '10px', padding: '5px 0',
+  minHeight: '44px',
+  alignItems: 'center',
+  cursor: 'pointer',
+  display: 'flex',
+  fontSize: '14px',
+  gap: '10px',
+  padding: '5px 0',
 };
 const radioCircle = (sel) => ({
   alignItems: 'center', border: `2px solid ${sel ? '#8b5cf6' : '#cbd5e1'}`,
@@ -45,6 +50,7 @@ const radioCircle = (sel) => ({
 });
 const radioInner = { background: '#8b5cf6', borderRadius: '50%', height: '10px', width: '10px' };
 const dividerLine = { background: '#e2e8f0', height: '1px', margin: '16px 0' };
+const costRow = { display: 'flex', gap: '12px', fontSize: '13px', justifyContent: 'space-between', padding: '4px 0' };
 
 const readOnlyRow = { display: 'flex', fontSize: '14px', justifyContent: 'space-between', padding: '6px 0' };
 
@@ -355,7 +361,7 @@ const NegotiatePage = () => {
                 borderRadius: '8px', display: 'flex', gap: '4px', padding: '4px 10px',
               }}>
                 <span style={{ color: '#64748b', fontSize: '13px', fontWeight: 700 }}>HK$</span>
-                <input type="number" value={counterInput}
+                <input type="number" inputMode="decimal" className="flex-input" value={counterInput}
                   onChange={(e) => setCounterInput(e.target.value)}
                   placeholder={t('Your counter amount')}
                   style={{
@@ -418,7 +424,7 @@ const NegotiatePage = () => {
           borderRadius: '10px', display: 'flex', gap: '6px', padding: '4px 12px',
         }}>
           <span style={{ color: '#64748b', fontSize: '15px', fontWeight: 700 }}>HK$</span>
-          <input type="number" placeholder={t('Enter your offer amount')}
+          <input type="number" inputMode="decimal" className="flex-input" placeholder={t('Enter your offer amount')}
             value={offerInput}
             onChange={(e) => { setOfferInput(e.target.value); setOfferError(''); }}
             style={{
@@ -544,9 +550,9 @@ const NegotiatePage = () => {
     }}>
       <SiteHeader />
 
-      <div style={{ ...shell, paddingBottom: '60px', paddingTop: '28px' }}>
+      <div className="page-shell" style={{ ...shell, paddingBottom: '60px', paddingTop: '28px' }}>
         {/* Breadcrumb + status */}
-        <div style={{ alignItems: 'center', display: 'flex', justifyContent: 'space-between', marginBottom: '18px' }}>
+        <div className="breadcrumb" style={{ alignItems: 'center', display: 'flex', flexWrap: 'wrap', gap: '10px', justifyContent: 'space-between', marginBottom: '18px' }}>
           <div style={{ color: '#7c3aed', fontSize: '13px', fontWeight: 700 }}>
             <Link to="/" style={{ color: '#7c3aed', textDecoration: 'none' }}>{t('Listings')}</Link>
             {' / '}
@@ -570,7 +576,7 @@ const NegotiatePage = () => {
         </div>
 
         {listingLoading && (
-          <div style={{ ...card, color: '#94a3b8', padding: '40px', textAlign: 'center' }}>
+          <div className="empty-card" style={{ ...card, color: '#94a3b8', padding: '40px', textAlign: 'center' }}>
             {t('Loading listings...')}
           </div>
         )}
@@ -585,10 +591,10 @@ const NegotiatePage = () => {
         )}
 
         {!listingLoading && listing && (
-          <div style={{ display: 'grid', gap: '20px', gridTemplateColumns: '2fr 3fr', alignItems: 'start' }}>
+          <div className="negotiate-layout" style={{ display: 'grid', gap: '20px', gridTemplateColumns: '2fr 3fr', alignItems: 'start' }}>
 
             {/* ═══ LEFT PANEL — Transaction Info ═══ */}
-            <div style={{ ...card, overflow: 'hidden', maxHeight: 'calc(100vh - 120px)', overflowY: 'auto' }}>
+            <div className="negotiate-panel" style={{ ...card, overflow: 'hidden', maxHeight: 'calc(100vh - 120px)', overflowY: 'auto' }}>
 
               {/* Section header with REF */}
               <div style={{ borderBottom: '1px solid #eef2f7', padding: '16px 20px' }}>
@@ -609,7 +615,7 @@ const NegotiatePage = () => {
 
               {/* Item info (no location) */}
               <div style={{ borderBottom: '1px solid #eef2f7', padding: '16px 20px' }}>
-                <div style={{ display: 'flex', gap: '14px' }}>
+                <div className="item-summary" style={{ display: 'flex', gap: '14px' }}>
                   {listing.images && listing.images[0] ? (
                     <img src={listing.images[0].image_url} alt=""
                       style={{ borderRadius: '12px', flexShrink: 0, height: '70px', objectFit: 'cover', width: '70px' }} />
@@ -637,7 +643,7 @@ const NegotiatePage = () => {
             </div>
 
             {/* ═══ RIGHT PANEL: Chat ═══ */}
-            <div style={{ ...card, display: 'flex', flexDirection: 'column', maxHeight: 'calc(100vh - 120px)', overflow: 'hidden' }}>
+            <div className="negotiate-panel negotiate-chat-panel" style={{ ...card, display: 'flex', flexDirection: 'column', maxHeight: 'calc(100vh - 120px)', overflow: 'hidden' }}>
               <div style={{ borderBottom: '1px solid #eef2f7', padding: '16px 20px' }}>
                 <div style={{ alignItems: 'center', display: 'flex', gap: '8px' }}>
                   <div style={{ fontSize: '16px', fontWeight: 700 }}>{t('Shop Chat Room')}</div>
@@ -658,7 +664,7 @@ const NegotiatePage = () => {
               </div>
 
               {chatLoading && (
-                <div style={{ color: '#94a3b8', fontSize: '14px', padding: '40px', textAlign: 'center' }}>
+                <div className="empty-card" style={{ color: '#94a3b8', fontSize: '14px', padding: '40px', textAlign: 'center' }}>
                   {t('Loading messages...')}
                 </div>
               )}

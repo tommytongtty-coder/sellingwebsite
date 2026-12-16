@@ -134,6 +134,9 @@ const HomePage = () => {
   const { user } = useAuth();
 
   const [showFilters, setShowFilters] = useState(true);
+  useEffect(() => {
+    if (window.matchMedia('(max-width: 900px)').matches) setShowFilters(false);
+  }, []);
   const [filters, setFilters] = useState({ ...INITIAL_FILTERS });
   const [favorites, setFavorites] = useState({});      // { [id]: true }
   const [toast, setToast] = useState({ msg: '', visible: false });
@@ -201,12 +204,13 @@ const HomePage = () => {
     >
     <SiteHeader />
 
-    <div style={{ ...shell, paddingTop: '28px', paddingBottom: '34px' }}>
-      <div style={{ color: '#7c3aed', fontSize: '13px', fontWeight: 700, marginBottom: '12px' }}>
+    <div className="page-shell" style={{ ...shell, paddingTop: '28px', paddingBottom: '34px' }}>
+      <div className="breadcrumb" style={{ color: '#7c3aed', fontSize: '13px', fontWeight: 700, marginBottom: '12px' }}>
         {t('Listings')} / {t('PC Parts')} / {t('Graphics Cards')}
       </div>
 
       <section
+        className="hero-card"
         style={{
           ...card,
           background:
@@ -225,10 +229,11 @@ const HomePage = () => {
           }}
         >
           <div>
-            <h1 style={{ fontSize: '42px', lineHeight: 1.05, margin: '0 0 10px' }}>
+            <h1 className="hero-title" style={{ fontSize: '42px', lineHeight: 1.05, margin: '0 0 10px' }}>
               {t('Hong Kong Graphics Cards')}
             </h1>
             <p
+              className="hero-desc"
               style={{
                 color: '#64748b',
                 fontSize: '16px',
@@ -241,7 +246,7 @@ const HomePage = () => {
             </p>
           </div>
 
-          <div style={{ display: 'grid', gap: '10px', gridTemplateColumns: '1fr 1fr' }}>
+          <div className="hero-stats" style={{ display: 'grid', gap: '10px', gridTemplateColumns: '1fr 1fr' }}>
             <div
               style={{
                 ...card,
@@ -270,6 +275,7 @@ const HomePage = () => {
         </div>
 
         <div
+          className="hero-categories"
           style={{
             display: 'flex',
             flexWrap: 'wrap',
@@ -348,11 +354,12 @@ const HomePage = () => {
         {/* ── Combined filter sidebar ── */}
         {showFilters && (
         <aside>
-          <div style={{ ...card, padding: '22px' }}>
+          <div className="filter-card" style={{ ...card, padding: '22px' }}>
             {/* Header */}
             <div style={{ alignItems: 'center', display: 'flex', justifyContent: 'space-between', marginBottom: '18px' }}>
               <div style={{ fontSize: '18px', fontWeight: 700 }}>{t('Filters')}</div>
               <span
+                className="filter-reset"
                 onClick={resetFilters}
                 style={{ color: '#8b5cf6', cursor: 'pointer', fontSize: '13px', fontWeight: 700 }}
               >
@@ -363,7 +370,7 @@ const HomePage = () => {
             {/* Price Range */}
             <div style={{ marginBottom: '18px' }}>
               <div style={sectionLabel}>{t('Price (HK$)')}</div>
-              <div style={{ alignItems: 'center', display: 'grid', gap: '8px', gridTemplateColumns: '1fr auto 1fr' }}>
+              <div style={{ alignItems: 'center', display: 'grid', gap: '8px', gridTemplateColumns: 'minmax(0, 1fr) auto minmax(0, 1fr)' }}>
                 <input
                   type="number"
                   placeholder={t('Min')}
@@ -388,7 +395,7 @@ const HomePage = () => {
               <div style={sectionLabel}>{t('GPU Brand')}</div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
                 {BRANDS.map((b) => (
-                  <button key={b} type="button" onClick={() => set('brand', b)} style={pillStyle(filters.brand === b)}>
+                  <button className="filter-pill" key={b} type="button" onClick={() => set('brand', b)} style={pillStyle(filters.brand === b)}>
                     {t(b)}
                   </button>
                 ))}
@@ -418,7 +425,7 @@ const HomePage = () => {
               <div style={sectionLabel}>{t('Condition')}</div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
                 {CONDITIONS.map((c) => (
-                  <button key={c} type="button" onClick={() => set('condition', c)} style={pillStyle(filters.condition === c)}>
+                  <button className="filter-pill" key={c} type="button" onClick={() => set('condition', c)} style={pillStyle(filters.condition === c)}>
                     {t(c)}
                   </button>
                 ))}
@@ -431,7 +438,7 @@ const HomePage = () => {
               <div style={sectionLabel}>{t('Deal Type')}</div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
                 {DEAL_TYPES.map((d) => (
-                  <button key={d} type="button" onClick={() => set('dealType', d)} style={pillStyle(filters.dealType === d)}>
+                  <button className="filter-pill" key={d} type="button" onClick={() => set('dealType', d)} style={pillStyle(filters.dealType === d)}>
                     {t(d)}
                   </button>
                 ))}
@@ -498,6 +505,7 @@ const HomePage = () => {
         <main>
           {/* Toolbar: toggle + sort */}
           <div
+            className="toolbar-row"
             style={{
               alignItems: 'center',
               display: 'flex',
@@ -509,6 +517,7 @@ const HomePage = () => {
           >
             <button
               type="button"
+              aria-expanded={showFilters}
               onClick={() => setShowFilters((prev) => !prev)}
               style={{
                 alignItems: 'center',
@@ -560,6 +569,7 @@ const HomePage = () => {
             )}
             {featuredItems.map((item) => (
               <Link
+                className="listing-card"
                 key={item.id || item.title}
                 to={`/listing/${item.id}`}
                 style={{
@@ -573,6 +583,7 @@ const HomePage = () => {
                 }}
               >
                 <div
+                  className="listing-card-top"
                   style={{
                     alignItems: 'center',
                     display: 'flex',
@@ -581,6 +592,7 @@ const HomePage = () => {
                   }}
                 >
                   <span
+                    className="listing-badge"
                     style={{
                       background: `${getAccent(item)}14`,
                       borderRadius: '999px',
@@ -594,7 +606,10 @@ const HomePage = () => {
                     {t(formatCondition(item.condition))}
                   </span>
                   <button
+                    className="fav-btn"
                     type="button"
+                    aria-label={t('Toggle favorite')}
+                    aria-pressed={!!favorites[item.id]}
                     onClick={(e) => toggleFav(e, item.id)}
                     style={{
                       background: 'none',
@@ -614,19 +629,20 @@ const HomePage = () => {
                   </button>
                 </div>
 
-                <div style={{ marginBottom: '16px' }}>
+                <div className="listing-thumb-wrap" style={{ marginBottom: '16px' }}>
                   <GpuThumb
+                    className="listing-thumb"
                     src={item.cover_image}
                     alt={item.title}
                     accent={getAccent(item)}
                   />
                 </div>
 
-                <div style={{ color: '#111827', fontSize: '17px', fontWeight: 700, lineHeight: 1.4 }}>
+                <div className="listing-card-title" style={{ color: '#111827', fontSize: '17px', fontWeight: 700, lineHeight: 1.4 }}>
                   {item.title}
                 </div>
 
-                <div style={{ alignItems: 'center', display: 'flex', gap: '8px', marginTop: '8px' }}>
+                <div className="listing-seller" style={{ alignItems: 'center', color: '#64748b', display: 'flex', flexWrap: 'wrap', fontSize: '13px', gap: '8px', marginTop: '8px' }}>
                   {item.product_id && (
                     <span
                       style={{
@@ -642,12 +658,16 @@ const HomePage = () => {
                       {item.product_id}
                     </span>
                   )}
-                  <span style={{ color: '#64748b', fontSize: '13px' }}>
+                  <span>
                     {item.seller_name}
+                    {item.location ? (
+                      <span className="listing-seller-location" style={{ display: 'none' }}> · {item.location}</span>
+                    ) : null}
                   </span>
                 </div>
 
                 <div
+                  className="listing-chips"
                   style={{
                     display: 'flex',
                     flexWrap: 'wrap',
@@ -656,6 +676,7 @@ const HomePage = () => {
                   }}
                 >
                   <span
+                    className="listing-chip listing-chip-condition"
                     style={{
                       background: '#f8fafc',
                       border: '1px solid #e2e8f0',
@@ -669,6 +690,7 @@ const HomePage = () => {
                     {t(formatCondition(item.condition))}
                   </span>
                   <span
+                    className="listing-chip listing-chip-location"
                     style={{
                       background: '#f8fafc',
                       border: '1px solid #e2e8f0',
@@ -684,6 +706,7 @@ const HomePage = () => {
                 </div>
 
                 <div
+                  className="listing-price-row"
                   style={{
                     alignItems: 'end',
                     display: 'flex',
@@ -691,10 +714,11 @@ const HomePage = () => {
                     marginTop: '16px',
                   }}
                 >
-                  <div style={{ color: '#111827', fontSize: '28px', fontWeight: 700 }}>
+                  <div className="listing-price" style={{ color: '#111827', fontSize: '28px', fontWeight: 700 }}>
                     {formatPrice(item.price)}
                   </div>
                   <div
+                    className="listing-deal"
                     style={{
                       color: item.allow_delivery ? '#7c3aed' : '#0f766e',
                       fontSize: '12px',
@@ -716,6 +740,9 @@ const HomePage = () => {
     {/* Toast notification */}
     {toast.msg && (
       <div
+        className="toast"
+        role="status"
+        aria-live="polite"
         style={{
           alignItems: 'center',
           background: '#111827',

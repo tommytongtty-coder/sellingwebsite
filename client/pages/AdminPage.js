@@ -17,9 +17,8 @@ import {
 } from '../services/api';
 import AdminHeader from '../components/AdminHeader';
 import AdminLogin from '../components/AdminLogin';
-import MessageThread from '../components/MessageThread';
 import StatusTag from '../components/StatusTag';
-import QuickReplyBar from '../components/QuickReplyBar';
+import AdminChatRoom from '../components/AdminChatRoom';
 import { useAdminAuth } from '../adminAuth';
 import { useLanguage } from '../i18n';
 
@@ -95,7 +94,9 @@ const AdminPage = () => {
   const [threadOffer, setThreadOffer] = useState(null);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [activeAdminTab, setActiveAdminTab] = useState('All Product');
+  const [chatMobileView, setChatMobileView] = useState('list');
   const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
   const [loadError, setLoadError] = useState('');
   const [actionError, setActionError] = useState('');
   const draftSetterRef = useRef(null);
@@ -177,6 +178,7 @@ const AdminPage = () => {
       .then((conv) => {
         setSelectedProduct(null);
         setActiveAdminTab('Seller Messages');
+        setChatMobileView('chat');
         loadConversations();
         return openThreadById(conv.id);
       })
@@ -224,7 +226,7 @@ const AdminPage = () => {
 
   // Filter by title, seller, listing id, or product_id
   const query = search.trim().toLowerCase();
-  const visibleItems = query
+  const searchedItems = query
     ? adminItems.filter((item) =>
         String(item.id) === query ||
         (item.product_id || '').toLowerCase().includes(query) ||
@@ -232,6 +234,13 @@ const AdminPage = () => {
         (item.seller_name || '').toLowerCase().includes(query)
       )
     : adminItems;
+  const visibleItems = statusFilter === 'all'
+    ? searchedItems
+    : searchedItems.filter((item) => item.status === statusFilter);
+  const statusCounts = adminItems.reduce((acc, item) => {
+    acc[item.status] = (acc[item.status] || 0) + 1;
+    return acc;
+  }, {});
 
   const handlePriceChange = (id, nextPrice) => {
     setAdminItems((items) =>
@@ -244,6 +253,18 @@ const AdminPage = () => {
   const openProductDetail = (item) => setSelectedProduct({ ...item, originalStatus: item.status });
 
   const closeProductDetail = () => setSelectedProduct(null);
+
+  useEffect(() => {
+    if (!selectedProduct) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setSelectedProduct(null); };
+    document.addEventListener('keydown', onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [selectedProduct]);
 
   const handleProductDetailChange = (key, value) => {
     setSelectedProduct((product) => (product ? { ...product, [key]: value } : product));
@@ -306,16 +327,26 @@ const AdminPage = () => {
     <AdminHeader
       tabs={adminTabs}
       activeTab={activeAdminTab}
-      onTabChange={setActiveAdminTab}
+      onTabChange={(tab) => {
+        setActiveAdminTab(tab);
+        setChatMobileView('list');
+        if (tab === 'Seller Messages' || tab === 'Buyer Messages') {
+          setOpenThreadId(null);
+          setThreadMessages([]);
+        }
+      }}
       search={search}
       onSearchChange={setSearch}
+      showSearch={activeAdminTab === 'All Product'}
       admin={admin}
       onSignOut={signOut}
     />
 
-    <div style={{ ...shell, paddingBottom: '60px', paddingTop: '28px' }}>
+    <div className="page-shell admin-shell" style={{ ...shell, paddingBottom: '60px', paddingTop: '28px' }}>
       {(loadError || actionError) && (
         <div
+          className="admin-error"
+          role="alert"
           style={{
             background: '#fef2f2',
             border: '1px solid #fecaca',
@@ -332,8 +363,9 @@ const AdminPage = () => {
         </div>
       )}
 
-      <section style={{ ...card, overflow: 'hidden' }}>
+      <section className="admin-section" style={{ ...card, overflow: 'hidden' }}>
         <div
+          className="admin-page-head"
           style={{
             alignItems: 'center',
             borderBottom: '1px solid #eef2f7',
@@ -343,9 +375,14 @@ const AdminPage = () => {
           }}
         >
           <div>
-            <h1 style={{ fontSize: '30px', margin: '0 0 6px' }}>{t('Admin Page')}</h1>
-            <div style={{ color: '#64748b', fontSize: '14px' }}>
-              {t('All listed products in the marketplace.')}
+            <h1 style={{ fontSize: '30px', margin: '0 0 6px' }}>
+              {activeAdminTab === 'All Product' ? t('Admin Page') : t(activeAdminTab)}
+            </h1>
+            <div className="admin-page-subtitle" style={{ color: '#64748b', fontSize: '14px' }}>
+              {activeAdminTab === 'All Product' && t('All listed products in the marketplace.')}
+              {activeAdminTab === 'Seller Messages' && t('Chat with sellers about their listings.')}
+              {activeAdminTab === 'Buyer Messages' && t('Chat with buyers and send counter offers.')}
+              {activeAdminTab === 'Logs' && t('Recent admin actions.')}
             </div>
           </div>
           <div
@@ -358,13 +395,50 @@ const AdminPage = () => {
               padding: '10px 14px',
             }}
           >
-            {visibleItems.length} {t('products')}
+            {activeAdminTab === 'All Product' && <>{visibleItems.length} {t('products')}</>}
+            {activeAdminTab === 'Seller Messages' && <>{sellerConversations.length}</>}
+            {activeAdminTab === 'Buyer Messages' && <>{buyerConversations.length}</>}
+            {activeAdminTab === 'Logs' && <>{logs.length}</>}
           </div>
         </div>
 
         {activeAdminTab === 'All Product' && (
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ borderCollapse: 'collapse', minWidth: '960px', width: '100%' }}>
+        <>
+        <div className="admin-status-chips" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', padding: '14px 26px 0' }}>
+          {[['all', t('All')], ...Object.keys(statusCounts).sort().map((st) => [st, formatStatusLabel(st)])].map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={statusFilter === value}
+              onClick={() => setStatusFilter(value)}
+              style={{
+                background: statusFilter === value ? '#7c3aed' : '#f1f5f9',
+                border: 0,
+                borderRadius: '999px',
+                color: statusFilter === value ? '#fff' : '#475569',
+                cursor: 'pointer',
+                fontFamily: 'inherit',
+                fontSize: '13px',
+                fontWeight: 700,
+                padding: '8px 14px',
+              }}
+            >
+              {label} {value === 'all' ? adminItems.length : statusCounts[value]}
+            </button>
+          ))}
+        </div>
+        {visibleItems.length === 0 && (
+          <div className="admin-empty" style={{ color: '#94a3b8', fontSize: '14px', padding: '36px 20px', textAlign: 'center' }}>
+            {t('No products match.')}
+            <div>
+              <button type="button" onClick={() => { setSearch(''); setStatusFilter('all'); }} style={{ background: '#ede9fe', border: 0, borderRadius: '999px', color: '#7c3aed', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 700, marginTop: '12px', minHeight: '44px', padding: '10px 18px' }}>
+                {t('Clear filters')}
+              </button>
+            </div>
+          </div>
+        )}
+        <div className="admin-table-wrap" style={{ overflowX: 'auto' }}>
+          <table className="admin-table" style={{ borderCollapse: 'collapse', minWidth: '960px', width: '100%' }}>
             <thead>
               <tr style={{ background: '#f8fafc', color: '#64748b', fontSize: '12px', textAlign: 'left' }}>
                 {['Product', 'Seller', 'Price', 'Condition', 'Location', 'Deal Type', 'Certified?', 'Status'].map((heading) => (
@@ -377,8 +451,8 @@ const AdminPage = () => {
             <tbody>
               {visibleItems.map((item) => (
                 <tr key={item.id} style={{ borderTop: '1px solid #eef2f7' }}>
-                  <td style={{ padding: '18px' }}>
-                    <div style={{ alignItems: 'center', display: 'flex', gap: '12px' }}>
+                  <td className="admin-cell-product" data-label={t('Product')} style={{ padding: '18px' }}>
+                    <div className="admin-product-cell" style={{ alignItems: 'center', display: 'flex', gap: '12px' }}>
                       <div
                         style={{
                           background: getAccent(item),
@@ -393,6 +467,7 @@ const AdminPage = () => {
                         <button
                           type="button"
                           onClick={() => openProductDetail(item)}
+                          className="admin-product-title"
                           aria-label={`Open details for ${item.title}`}
                           style={{
                             background: 'none',
@@ -414,11 +489,13 @@ const AdminPage = () => {
                       </div>
                     </div>
                   </td>
-                  <td style={{ color: '#475569', fontSize: '14px', padding: '18px' }}>{item.seller_name}</td>
-                  <td style={{ padding: '18px' }}>
+                  <td data-label={t('Seller')} style={{ color: '#475569', fontSize: '14px', padding: '18px' }}>{item.seller_name}</td>
+                  <td data-label={t('Price')} style={{ padding: '18px' }}>
                     <input
+                      className="admin-price-input"
                       type="text"
                       aria-label={`Price for ${item.title}`}
+                      inputMode="decimal"
                       value={item.price}
                       onChange={(e) => handlePriceChange(item.id, e.target.value)}
                       style={{
@@ -434,12 +511,15 @@ const AdminPage = () => {
                       }}
                     />
                   </td>
-                  <td style={{ color: '#475569', fontSize: '14px', padding: '18px' }}>{formatCondition(item.condition)}</td>
-                  <td style={{ color: '#475569', fontSize: '14px', padding: '18px' }}>{item.location}</td>
-                  <td style={{ color: '#475569', fontSize: '14px', padding: '18px' }}>{getDealType(item)}</td>
-                  <td style={{ padding: '18px' }}>
+                  <td data-label={t('Condition')} style={{ color: '#475569', fontSize: '14px', padding: '18px' }}>{formatCondition(item.condition)}</td>
+                  <td data-label={t('Location')} style={{ color: '#475569', fontSize: '14px', padding: '18px' }}>{item.location}</td>
+                  <td data-label={t('Deal Type')} style={{ color: '#475569', fontSize: '14px', padding: '18px' }}>{getDealType(item)}</td>
+                  <td data-label={t('Certified?')} style={{ padding: '18px' }}>
                     <input
+                      className="admin-certified-check"
                       type="checkbox"
+                      checked={Boolean(item.is_certified)}
+                      readOnly
                       aria-label={`Certified ${item.title}`}
                       style={{
                         accentColor: '#7c3aed',
@@ -449,7 +529,7 @@ const AdminPage = () => {
                       }}
                     />
                   </td>
-                  <td style={{ padding: '18px' }}>
+                  <td data-label={t('Status')} style={{ padding: '18px' }}>
                     <StatusTag status={item.status} />
                   </td>
                 </tr>
@@ -457,332 +537,38 @@ const AdminPage = () => {
             </tbody>
           </table>
         </div>
+        </>
         )}
 
-        {(activeAdminTab === 'Seller Messages' || activeAdminTab === 'Buyer Messages') && (() => {
-          const isSeller = activeAdminTab === 'Seller Messages';
-          const filtered = isSeller ? sellerConversations : buyerConversations;
-          return (
-          <div style={{ display: 'grid', gap: '14px', padding: '24px 26px' }}>
-            {filtered.length === 0 && (
-              <div style={{ color: '#94a3b8', fontSize: '14px', padding: '20px', textAlign: 'center' }}>
-                {t('No conversations yet')}
-              </div>
-            )}
-
-            {filtered.map((conv) => (
-              <div
-                key={conv.id}
-                style={{
-                  background: '#ffffff',
-                  border: '1px solid #eef2f7',
-                  borderRadius: '16px',
-                  overflow: 'hidden',
-                }}
-              >
-                <button
-                  type="button"
-                  onClick={() => openThread(conv)}
-                  style={{
-                    alignItems: 'center',
-                    background: 'none',
-                    border: 0,
-                    cursor: 'pointer',
-                    display: 'flex',
-                    fontFamily: 'inherit',
-                    gap: '14px',
-                    padding: '16px 18px',
-                    textAlign: 'left',
-                    width: '100%',
-                  }}
-                >
-                  {conv.listing_cover ? (
-                    <img
-                      src={conv.listing_cover}
-                      alt=""
-                      style={{ borderRadius: '12px', flexShrink: 0, height: '44px', objectFit: 'cover', width: '44px' }}
-                    />
-                  ) : (
-                    <div style={{ background: '#f1f5f9', borderRadius: '12px', flexShrink: 0, height: '44px', width: '44px' }} />
-                  )}
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ alignItems: 'center', display: 'flex', gap: '8px' }}>
-                      <span
-                        style={{
-                          color: '#111827',
-                          fontSize: '15px',
-                          fontWeight: 700,
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          whiteSpace: 'nowrap',
-                        }}
-                      >
-                        {conv.listing_title}
-                      </span>
-                      {conv.listing_product_id && (
-                        <span
-                          style={{
-                            background: '#ede9fe',
-                            borderRadius: '6px',
-                            color: '#7c3aed',
-                            fontSize: '11px',
-                            fontWeight: 700,
-                            letterSpacing: '0.03em',
-                            padding: '3px 7px',
-                            flexShrink: 0,
-                          }}
-                        >
-                          {conv.listing_product_id}
-                        </span>
-                      )}
-                      <StatusTag status={conv.listing_status} size="sm" />
-                    </div>
-                    <div style={{ color: '#64748b', fontSize: '13px', marginTop: '3px' }}>
-                      {isSeller ? conv.seller_name : conv.buyer_name}
-                      {conv.type === 'admin_support' ? ` \u00b7 ${t('Support')}` : ''}
-                    </div>
-                  </div>
-                  <div
-                    style={{
-                      color: '#475569',
-                      fontSize: '13px',
-                      maxWidth: '280px',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {conv.last_message_body || t('No messages yet.')}
-                  </div>
-                  <div style={{ color: '#111827', fontSize: '15px', fontWeight: 700, minWidth: '90px', textAlign: 'right' }}>
-                    {formatPrice(conv.listing_price)}
-                  </div>
-                  {Number(conv.unread_count) > 0 && (
-                    <span
-                      style={{
-                        background: '#ec4899',
-                        borderRadius: '999px',
-                        color: '#fff',
-                        fontSize: '11px',
-                        fontWeight: 700,
-                        padding: '3px 8px',
-                      }}
-                    >
-                      {conv.unread_count}
-                    </span>
-                  )}
-                  <span style={{ color: '#94a3b8', fontSize: '12px' }}>
-                    {openThreadId === conv.id ? '\u25b2' : '\u25bc'}
-                  </span>
-                </button>
-
-                {openThreadId === conv.id && (
-                  <div style={{ borderTop: '1px solid #eef2f7' }}>
-
-                    {/* ── Seller tab: item specs + edit button ── */}
-                    {isSeller && (
-                      <div style={{ borderBottom: '1px solid #eef2f7', padding: '16px 18px' }}>
-                        <div style={{ display: 'flex', gap: '14px' }}>
-                          {conv.listing_cover ? (
-                            <img
-                              src={conv.listing_cover}
-                              alt=""
-                              style={{ borderRadius: '12px', flexShrink: 0, height: '90px', objectFit: 'cover', width: '90px' }}
-                            />
-                          ) : (
-                            <div style={{ background: '#e2e8f0', borderRadius: '12px', flexShrink: 0, height: '90px', width: '90px' }} />
-                          )}
-                          <div style={{ flex: 1, minWidth: 0 }}>
-                            <div style={{ alignItems: 'center', display: 'flex', gap: '8px', marginBottom: '4px' }}>
-                              <span style={{ fontSize: '16px', fontWeight: 700 }}>
-                                {conv.listing_title}
-                              </span>
-                              {conv.listing_product_id && (
-                                <span
-                                  style={{
-                                    background: '#ede9fe',
-                                    borderRadius: '6px',
-                                    color: '#7c3aed',
-                                    fontSize: '11px',
-                                    fontWeight: 700,
-                                    letterSpacing: '0.03em',
-                                    padding: '3px 7px',
-                                  }}
-                                >
-                                  {conv.listing_product_id}
-                                </span>
-                              )}
-                            </div>
-                            <div style={{ color: '#7c3aed', fontSize: '17px', fontWeight: 700, marginBottom: '8px' }}>
-                              {formatPrice(conv.listing_price)}
-                            </div>
-                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
-                              {[
-                                conv.listing_brand,
-                                conv.listing_gpu_model,
-                                conv.listing_vram_gb ? `${conv.listing_vram_gb}GB` : null,
-                                conv.listing_condition ? formatCondition(conv.listing_condition) : null,
-                                conv.listing_location,
-                              ].filter(Boolean).map((tag) => (
-                                <span
-                                  key={tag}
-                                  style={{
-                                    background: '#eef2f7',
-                                    borderRadius: '999px',
-                                    color: '#475569',
-                                    fontSize: '11px',
-                                    fontWeight: 600,
-                                    padding: '3px 8px',
-                                  }}
-                                >
-                                  {tag}
-                                </span>
-                              ))}
-                            </div>
-                          </div>
-                        </div>
-                        {conv.listing_description && (
-                          <div
-                            style={{
-                              WebkitBoxOrient: 'vertical',
-                              WebkitLineClamp: 2,
-                              color: '#64748b',
-                              display: '-webkit-box',
-                              fontSize: '13px',
-                              lineHeight: 1.5,
-                              marginTop: '10px',
-                              overflow: 'hidden',
-                            }}
-                          >
-                            {conv.listing_description}
-                          </div>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setActiveAdminTab('All Product');
-                            const item = adminItems.find((i) => i.id === conv.listing_id);
-                            if (item) openProductDetail(item);
-                          }}
-                          style={{
-                            alignItems: 'center',
-                            background: '#ede9fe',
-                            border: '1px solid #ddd6fe',
-                            borderRadius: '10px',
-                            color: '#7c3aed',
-                            cursor: 'pointer',
-                            display: 'flex',
-                            fontFamily: 'inherit',
-                            fontSize: '13px',
-                            fontWeight: 700,
-                            gap: '6px',
-                            justifyContent: 'center',
-                            marginTop: '12px',
-                            padding: '10px',
-                            width: '100%',
-                          }}
-                        >
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                          </svg>
-                          {t('Edit Product')}
-                        </button>
-                      </div>
-                    )}
-
-                    {/* ── Buyer tab: counter-offer panel ── */}
-                    {!isSeller && (
-                      <div style={{ borderBottom: '1px solid #eef2f7', padding: '12px 18px' }}>
-                        <div style={{ color: '#111827', fontSize: '13px', fontWeight: 700, marginBottom: '8px' }}>
-                          {t('Admin Counter Offer')}
-                        </div>
-                        <div style={{ display: 'flex', gap: '6px' }}>
-                          <div
-                            style={{
-                              alignItems: 'center',
-                              background: '#f8fafc',
-                              border: '1px solid #e2e8f0',
-                              borderRadius: '8px',
-                              display: 'flex',
-                              flex: 1,
-                              gap: '4px',
-                              padding: '2px 10px',
-                            }}
-                          >
-                            <span style={{ color: '#64748b', fontSize: '13px', fontWeight: 700 }}>HK$</span>
-                            <input
-                              type="number"
-                              placeholder={t('Amount')}
-                              value={adminCounterInput}
-                              onChange={(e) => { setAdminCounterInput(e.target.value); setAdminCounterError(''); }}
-                              onKeyDown={(e) => { if (e.key === 'Enter') handleAdminCounter(conv); }}
-                              style={{
-                                background: 'transparent',
-                                border: 0,
-                                color: '#111827',
-                                flex: 1,
-                                fontFamily: 'inherit',
-                                fontSize: '14px',
-                                fontWeight: 700,
-                                outline: 'none',
-                                padding: '8px 0',
-                                width: '80px',
-                              }}
-                            />
-                          </div>
-                          <button
-                            type="button"
-                            disabled={offerActionLoading || !adminCounterInput}
-                            onClick={() => handleAdminCounter(conv)}
-                            style={{
-                              background: '#7c3aed',
-                              border: 0,
-                              borderRadius: '8px',
-                              color: '#fff',
-                              cursor: offerActionLoading || !adminCounterInput ? 'default' : 'pointer',
-                              fontFamily: 'inherit',
-                              fontSize: '13px',
-                              fontWeight: 700,
-                              opacity: offerActionLoading ? 0.7 : 1,
-                              padding: '10px 16px',
-                            }}
-                          >
-                            {t('Admin Counter Offer')}
-                          </button>
-                        </div>
-                        {adminCounterError && (
-                          <div style={{ color: '#dc2626', fontSize: '12px', fontWeight: 600, marginTop: '6px' }}>
-                            {adminCounterError}
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                    <MessageThread
-                      messages={threadMessages}
-                      currentUserId={admin.id}
-                      onSend={(body) => adminSendMessage(conv.id, body).then(() => loadThread(conv.id))}
-                      height="320px"
-                      draftRef={draftSetterRef}
-                      renderAboveInput={
-                        <QuickReplyBar
-                          tabType={isSeller ? 'seller' : 'buyer'}
-                          onSelect={handleQuickReply}
-                        />
-                      }
-                    />
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-          );
-        })()}
+        {(activeAdminTab === 'Seller Messages' || activeAdminTab === 'Buyer Messages') && (
+          <AdminChatRoom
+            conversations={activeAdminTab === 'Seller Messages' ? sellerConversations : buyerConversations}
+            isSeller={activeAdminTab === 'Seller Messages'}
+            adminId={admin.id}
+            openThreadId={openThreadId}
+            threadMessages={threadMessages}
+            onSelect={(conv) => openThreadById(conv.id, conv.listing_id)}
+            onSend={(conv, body) => adminSendMessage(conv.id, body).then(() => loadThread(conv.id))}
+            onQuickReply={handleQuickReply}
+            draftRef={draftSetterRef}
+            mobileView={chatMobileView}
+            onMobileViewChange={setChatMobileView}
+            counterInput={adminCounterInput}
+            onCounterInputChange={(v) => { setAdminCounterInput(v); setAdminCounterError(''); }}
+            counterError={adminCounterError}
+            onCounter={handleAdminCounter}
+            counterLoading={offerActionLoading}
+            onEditProduct={(conv) => {
+              setActiveAdminTab('All Product');
+              const item = adminItems.find((i) => i.id === conv.listing_id);
+              if (item) openProductDetail(item);
+            }}
+          />
+        )}
 
         {activeAdminTab === 'Logs' && (
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ borderCollapse: 'collapse', minWidth: '760px', width: '100%' }}>
+          <div className="admin-table-wrap" style={{ overflowX: 'auto' }}>
+            <table className="admin-table admin-log-table" style={{ borderCollapse: 'collapse', minWidth: '760px', width: '100%' }}>
               <thead>
                 <tr style={{ background: '#f8fafc', color: '#64748b', fontSize: '12px', textAlign: 'left' }}>
                   {['When', 'Admin', 'Action', 'Target'].map((heading) => (
@@ -795,23 +581,23 @@ const AdminPage = () => {
               <tbody>
                 {logs.map((log) => (
                   <tr key={log.id} style={{ borderTop: '1px solid #eef2f7' }}>
-                    <td style={{ color: '#475569', fontSize: '14px', padding: '16px 18px' }}>
+                    <td data-label={t('When')} style={{ color: '#475569', fontSize: '14px', padding: '16px 18px' }}>
                       {new Date(log.created_at).toLocaleString()}
                     </td>
-                    <td style={{ color: '#111827', fontSize: '14px', fontWeight: 700, padding: '16px 18px' }}>
+                    <td data-label={t('Admin')} style={{ color: '#111827', fontSize: '14px', fontWeight: 700, padding: '16px 18px' }}>
                       {log.admin_name || log.admin_id}
                     </td>
-                    <td style={{ color: '#475569', fontSize: '14px', padding: '16px 18px' }}>
+                    <td data-label={t('Action')} style={{ color: '#475569', fontSize: '14px', padding: '16px 18px' }}>
                       {log.action}
                     </td>
-                    <td style={{ color: '#64748b', fontSize: '14px', padding: '16px 18px' }}>
+                    <td data-label={t('Target')} style={{ color: '#64748b', fontSize: '14px', padding: '16px 18px' }}>
                       {log.target_table} #{log.target_id}
                     </td>
                   </tr>
                 ))}
                 {logs.length === 0 && (
                   <tr>
-                    <td colSpan={4} style={{ color: '#94a3b8', fontSize: '14px', padding: '26px', textAlign: 'center' }}>
+                    <td className="admin-log-empty" colSpan={4} style={{ color: '#94a3b8', fontSize: '14px', padding: '26px', textAlign: 'center' }}>
                       {t('No admin activity yet.')}
                     </td>
                   </tr>
@@ -825,6 +611,7 @@ const AdminPage = () => {
 
     {selectedProduct && (
       <div
+        className="admin-modal-overlay"
         role="presentation"
         onClick={closeProductDetail}
         style={{
@@ -842,6 +629,7 @@ const AdminPage = () => {
         }}
       >
         <div
+          className="admin-modal-dialog"
           role="dialog"
           aria-modal="true"
           aria-label={t('Product detail card')}
@@ -857,6 +645,7 @@ const AdminPage = () => {
           }}
         >
           <div
+            className="admin-modal-head"
             style={{
               alignItems: 'flex-start',
               borderBottom: '1px solid #eef2f7',
@@ -904,6 +693,7 @@ const AdminPage = () => {
               </div>
             </div>
             <button
+              className="admin-modal-close"
               type="button"
               onClick={closeProductDetail}
               aria-label={t('Close product detail card')}
@@ -924,7 +714,12 @@ const AdminPage = () => {
             </button>
           </div>
 
-          <div style={{ display: 'grid', gap: '14px', padding: '24px 26px' }}>
+          <div className="admin-modal-body" style={{ display: 'grid', gap: '14px', padding: '24px 26px' }}>
+            {actionError && (
+              <div role="alert" style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '12px', color: '#b91c1c', fontSize: '14px', fontWeight: 600, overflowWrap: 'anywhere', padding: '12px 14px' }}>
+                {actionError}
+              </div>
+            )}
             {adminDetailFields.map((field) => (
               <label key={field.key} style={{ display: 'grid', gap: '7px' }}>
                 <span style={{ color: '#475569', fontSize: '13px', fontWeight: 700 }}>
@@ -948,6 +743,8 @@ const AdminPage = () => {
                 ) : (
                   <input
                     type="text"
+                    inputMode={field.key === 'price' ? 'decimal' : undefined}
+                    readOnly={field.key === 'seller_name'}
                     value={selectedProduct[field.key] || ''}
                     onChange={(e) => handleProductDetailChange(field.key, e.target.value)}
                     style={fieldInputStyle}
@@ -985,6 +782,7 @@ const AdminPage = () => {
           </div>
 
           <div
+            className="admin-modal-foot"
             style={{
               borderTop: '1px solid #eef2f7',
               display: 'flex',

@@ -103,9 +103,10 @@ const UserPage = () => {
     >
       <SiteHeader />
 
-      <div style={{ ...shell, paddingBottom: '60px', paddingTop: '28px' }}>
+      <div className="page-shell" style={{ ...shell, paddingBottom: '60px', paddingTop: '28px' }}>
         {/* Profile banner */}
         <div
+          className="user-profile-card"
           style={{
             ...card,
             background: 'linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%)',
@@ -127,8 +128,9 @@ const UserPage = () => {
               width: '300px',
             }}
           />
-          <div style={{ alignItems: 'center', display: 'flex', gap: '20px', position: 'relative' }}>
+          <div className="user-profile-row" style={{ alignItems: 'center', display: 'flex', gap: '20px', position: 'relative' }}>
             <div
+              className="user-profile-avatar"
               style={{
                 alignItems: 'center',
                 background: 'linear-gradient(135deg, #8b5cf6, #ec4899)',
@@ -145,21 +147,21 @@ const UserPage = () => {
             >
               {user ? (user.display_name || user.username || '?')[0].toUpperCase() : '?'}
             </div>
-            <div style={{ flex: 1 }}>
-              <div style={{ color: '#fff', fontSize: '22px', fontWeight: 700 }}>
+            <div className="user-profile-identity" style={{ flex: 1 }}>
+              <div className="user-profile-name" style={{ color: '#fff', fontSize: '22px', fontWeight: 700 }}>
                 {user ? (user.display_name || user.username) : 'My Account'}
               </div>
-              <div style={{ color: '#94a3b8', fontSize: '14px', marginTop: '4px' }}>
+              <div className="user-profile-meta" style={{ color: '#94a3b8', fontSize: '14px', marginTop: '4px' }}>
                 @{user ? user.username : '...'} · {t('Member since')} {user && user.created_at ? new Date(user.created_at).getFullYear() : '...'}
               </div>
             </div>
-            <div style={{ display: 'flex', gap: '32px' }}>
+            <div className="user-profile-stats" style={{ display: 'flex', gap: '32px' }}>
               {[
                 { label: t('Listings'), value: String(sellingItems.length) },
                 { label: t('Sold'), value: String(soldCount) },
                 { label: t('Rating'), value: `\u2605 ${userRating}` },
               ].map((s) => (
-                <div key={s.label} style={{ textAlign: 'center' }}>
+                <div className="user-profile-stat" key={s.label} style={{ textAlign: 'center' }}>
                   <div style={{ color: '#fff', fontSize: '22px', fontWeight: 700 }}>{s.value}</div>
                   <div style={{ color: '#94a3b8', fontSize: '12px', marginTop: '2px' }}>{s.label}</div>
                 </div>
@@ -170,6 +172,7 @@ const UserPage = () => {
 
         {/* Tabs */}
         <div
+          className="user-tabs"
           style={{
             borderBottom: '2px solid #e2e8f0',
             display: 'flex',
@@ -179,6 +182,8 @@ const UserPage = () => {
         >
           {tabs.map((tab) => (
             <button
+              className="user-tab"
+              aria-label={tab === 'Favorites' ? t('Favorites') : undefined}
               key={tab}
               onClick={() => setActiveTab(tab)}
               style={{
@@ -239,7 +244,7 @@ const UserPage = () => {
             )}
 
             {!loadingSelling && sellingItems.length === 0 && (
-              <div style={{ ...card, padding: '40px', textAlign: 'center' }}>
+              <div className="user-empty-card" style={{ ...card, padding: '40px', textAlign: 'center' }}>
                 <div style={{ color: '#94a3b8', fontSize: '15px', marginBottom: '14px' }}>
                   {t("You don't have any listings yet")}
                 </div>
@@ -264,6 +269,7 @@ const UserPage = () => {
               const st = STATUS_STYLE[item.status] || STATUS_STYLE.draft;
               return (
                 <div
+                  className="user-item"
                   key={item.id}
                   onClick={() => goToAdminChat(item.id)}
                   style={{
@@ -299,18 +305,19 @@ const UserPage = () => {
                       }}
                     />
                   )}
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: '15px', fontWeight: 700, marginBottom: '4px' }}>
+                  <div className="user-item-main" style={{ flex: 1, minWidth: 0 }}>
+                    <div className="user-item-title" style={{ fontSize: '15px', fontWeight: 700, marginBottom: '4px' }}>
                       {item.title}
                     </div>
                     <div style={{ color: '#64748b', fontSize: '13px' }}>
                       {formatCondition(item.condition)} · {timeAgo(item.created_at, t)}
                     </div>
                   </div>
-                  <div style={{ color: '#111827', fontSize: '16px', fontWeight: 700, minWidth: '90px', textAlign: 'right' }}>
+                  <div className="user-item-price" style={{ color: '#111827', fontSize: '16px', fontWeight: 700, minWidth: '90px', textAlign: 'right' }}>
                     {formatPrice(item.price)}
                   </div>
                   <span
+                    className="user-item-badge"
                     style={{
                       background: st.bg,
                       borderRadius: '999px',
@@ -340,7 +347,7 @@ const UserPage = () => {
             )}
 
             {!loadingBuying && buyingItems.length === 0 && (
-              <div style={{ ...card, padding: '40px', textAlign: 'center' }}>
+              <div className="user-empty-card" style={{ ...card, padding: '40px', textAlign: 'center' }}>
                 <div style={{ color: '#94a3b8', fontSize: '15px' }}>
                   {t("You haven't made any offers yet")}
                 </div>
@@ -349,6 +356,7 @@ const UserPage = () => {
 
             {buyingItems.map((item) => (
               <div
+                className="user-item"
                 key={item.id}
                 onClick={() => history.push(`/negotiate/${item.listing_id || item.id}`)}
                 style={{
@@ -384,9 +392,9 @@ const UserPage = () => {
                     }}
                   />
                 )}
-                <div style={{ flex: 1 }}>
-                  <div style={{ alignItems: 'center', display: 'flex', gap: '8px', marginBottom: '4px' }}>
-                    <span style={{ fontSize: '15px', fontWeight: 700 }}>{item.title}</span>
+                <div className="user-item-main" style={{ flex: 1, minWidth: 0 }}>
+                  <div className="user-item-title" style={{ alignItems: 'center', display: 'flex', flexWrap: 'wrap', fontSize: '15px', fontWeight: 700, gap: '8px', marginBottom: '4px' }}>
+                    <span>{item.title}</span>
                     {item.ref_number && (
                       <span style={{
                         background: '#f1f5f9', borderRadius: '4px', color: '#475569',
@@ -401,10 +409,11 @@ const UserPage = () => {
                     }
                   </div>
                 </div>
-                <div style={{ color: '#111827', fontSize: '16px', fontWeight: 700, minWidth: '90px', textAlign: 'right' }}>
+                <div className="user-item-price" style={{ color: '#111827', fontSize: '16px', fontWeight: 700, minWidth: '90px', textAlign: 'right' }}>
                   HK${Number(item.price).toLocaleString()}
                 </div>
                 <span
+                  className="user-item-badge"
                   style={{
                     background: item.offer_status === 'accepted' ? '#d1fae5' : item.offer_status === 'rejected' ? '#fef2f2' : '#ede9fe',
                     borderRadius: '999px',
@@ -434,7 +443,7 @@ const UserPage = () => {
             )}
 
             {!loadingFavs && favoriteItems.length === 0 && (
-              <div style={{ ...card, padding: '40px', textAlign: 'center' }}>
+              <div className="user-empty-card" style={{ ...card, padding: '40px', textAlign: 'center' }}>
                 <div style={{ color: '#ef4444', marginBottom: '10px' }}>
                   <HeartIcon size={32} />
                 </div>
@@ -449,6 +458,7 @@ const UserPage = () => {
 
             {favoriteItems.map((item) => (
               <Link
+                className="user-item"
                 key={item.id}
                 to={`/listing/${item.listing_id || item.id}`}
                 style={{
@@ -485,18 +495,18 @@ const UserPage = () => {
                     }}
                   />
                 )}
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: '15px', fontWeight: 700, marginBottom: '4px' }}>
+                <div className="user-item-main" style={{ flex: 1, minWidth: 0 }}>
+                  <div className="user-item-title" style={{ fontSize: '15px', fontWeight: 700, marginBottom: '4px' }}>
                     {item.title}
                   </div>
                   <div style={{ color: '#64748b', fontSize: '13px' }}>
                     {item.seller_name || ''} {item.condition ? `· ${formatCondition(item.condition)}` : ''}
                   </div>
                 </div>
-                <div style={{ color: '#111827', fontSize: '16px', fontWeight: 700, minWidth: '90px', textAlign: 'right' }}>
+                <div className="user-item-price" style={{ color: '#111827', fontSize: '16px', fontWeight: 700, minWidth: '90px', textAlign: 'right' }}>
                   {formatPrice(item.price)}
                 </div>
-                <span style={{ color: '#ef4444', flexShrink: 0 }}>
+                <span className="user-item-heart" style={{ color: '#ef4444', flexShrink: 0 }}>
                   <HeartIcon size={20} />
                 </span>
               </Link>
