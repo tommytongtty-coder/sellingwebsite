@@ -84,7 +84,7 @@ const SiteHeader = () => {
           }}
         >
           <input
-            placeholder={t('Search GPUs, parts, or sellers')}
+            placeholder={t('Search GPUs or parts')}
             style={{
               background: 'transparent',
               border: 0,

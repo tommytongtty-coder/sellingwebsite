@@ -32,12 +32,12 @@ const INITIAL_FILTERS = {
 
 const trustFeatures = [
   {
-    title: 'Chat instantly',
-    text: 'Keep the conversation on-platform so buyers and sellers can ask questions quickly.',
+    title: 'Chat with Shop Admin',
+    text: 'Chat directly with Shop Admin to ask about a product before you buy.',
   },
   {
     title: 'Make an offer',
-    text: 'Let buyers negotiate the price before confirming the deal.',
+    text: 'Negotiate the price with Shop Admin before confirming the deal.',
   },
   {
     title: 'Meet in person',
@@ -268,7 +268,7 @@ const HomePage = () => {
             >
               <div style={{ fontSize: '28px', fontWeight: 700 }}>4.8★</div>
               <div style={{ color: '#64748b', fontSize: '12px', marginTop: '3px' }}>
-                {t('Avg seller rating')}
+                {t('Shop rating')}
               </div>
             </div>
           </div>
