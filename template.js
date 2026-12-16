@@ -116,6 +116,18 @@ export default ({markup, css}) => {
                 cursor: pointer; font-family: inherit; font-size: 14px; font-weight: 700; min-height: 48px; padding: 12px;
               }
               .user-chat-shell{ height: min(760px, calc(100dvh - 210px)); }
+              /* User chat review fixes, scoped so Admin chat is untouched */
+              .user-chat-shell .admin-chat-product-title{ align-items: center; display: flex; gap: 8px; min-width: 0; overflow: visible; white-space: normal; }
+              .user-chat-product-title-text{ min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+              .user-chat-shell .admin-chat-head-name{ min-width: 0; }
+              .user-chat-head-name-text{ min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+              .user-chat-shell .admin-chat-support{ flex-shrink: 0; }
+              .user-chat-shell .admin-chat-tag{ max-width: 100%; overflow-wrap: anywhere; }
+              .user-chat-shell .admin-chat-item.is-unread .admin-chat-item-preview{ color: #334155; font-weight: 600; }
+              .user-chat-shell .admin-chat-main > .admin-chat-empty{ align-items: center; display: grid; flex: 1; justify-items: center; }
+              .user-chat-shell .admin-chat-profile-link{ align-items: center; display: inline-flex; justify-content: center; min-height: 44px; }
+              .user-chat-sr-only{ height: 1px; margin: -1px; overflow: hidden; position: absolute; white-space: nowrap; width: 1px; }
+              .user-chat-clear-search{ background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 999px; color: #7c3aed; cursor: pointer; font-family: inherit; font-size: 13px; font-weight: 700; margin-top: 14px; min-height: 44px; padding: 8px 20px; }
               .admin-chat-empty{ color: #94a3b8; font-size: 14px; padding: 36px 20px; text-align: center; }
               @media (max-width: 900px){
                 *, *::before, *::after{ box-sizing: border-box; }
@@ -197,6 +209,9 @@ export default ({markup, css}) => {
                 .admin-chat-main .message-send{ min-height: 48px; }
                 .admin-counter-input{ font-size: 16px !important; min-height: 44px; }
                 .admin-counter-btn{ min-height: 44px; }
+                /* User chat page has no admin tabs, so the shell can be taller */
+                .user-chat-shell{ height: calc(100dvh - 215px); }
+                .user-chat-shell .admin-chat-info{ overscroll-behavior: contain; }
               }
               @media (max-width: 640px){
                 /* Listings-first mobile home: compact hero, 2-column grid

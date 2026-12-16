@@ -113,6 +113,7 @@ const MessageThread = ({ messages, currentUserId, onSend, height = '420px', draf
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             placeholder={t('Write a message...')}
+            aria-label={t('Write a message...')}
             style={{
               background: '#f8fafc',
               border: '1px solid #e2e8f0',

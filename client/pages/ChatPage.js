@@ -57,10 +57,15 @@ const ChatPage = () => {
       .catch(() => {});
   }, [conversation, id]);
 
-  const handleSend = (body) => sendMessage(conversation.id, body).then(() => Promise.all([
-    loadMessages(),
+  const handleSend = (body) => {
+    if (!conversation) return Promise.reject(new Error('No conversation selected'));
+    // Reload by the selected conversation, not the route id: on /chat the
+    // first conversation is auto-selected without an id in the URL.
+    return sendMessage(conversation.id, body).then(() => Promise.all([
+    getMessages(conversation.id).then((rows) => setMessages(rows)),
     getConversations().then((list) => setConversations(Array.isArray(list) ? list : [])).catch(() => {}),
   ]));
+  };
 
   const handleSelect = (conv) => {
     if (String(conv.id) !== String(id)) history.push(`/chat/${conv.id}`);
@@ -82,7 +87,7 @@ const ChatPage = () => {
         </div>
 
         {error && (
-          <div style={{
+          <div role="alert" style={{
             background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '14px',
             color: '#b91c1c', fontSize: '14px', fontWeight: 600, marginBottom: '18px', padding: '16px 18px',
           }}>{error}</div>
@@ -90,15 +95,15 @@ const ChatPage = () => {
 
         {loading && !conversation ? (
           <div className="empty-card" style={{ ...card, color: '#94a3b8', padding: '40px', textAlign: 'center' }}>
-            {t('Loading listings...')}
+            {t('Loading messages...')}
           </div>
-        ) : conversation && (
+        ) : (
           <section style={{ ...card, overflow: 'hidden', padding: 0 }}>
             <UserChatRoom
-              conversations={conversations.length ? conversations : [conversation]}
+              conversations={conversations.length ? conversations : (conversation ? [conversation] : [])}
               selected={conversation}
               messages={messages}
-              currentUserId={user.id}
+              currentUserId={user ? user.id : null}
               onSelect={handleSelect}
               onSend={handleSend}
               mobileView={mobileView}

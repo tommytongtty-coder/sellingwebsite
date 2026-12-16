@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import MessageThread from './MessageThread';
 import StatusTag from './StatusTag';
@@ -35,7 +35,7 @@ function Avatar({ name, size = 44 }) {
 }
 function ProductBadge({ id }) {
   if (!id) return null;
-  return <span style={{ background: '#ede9fe', borderRadius: '6px', color: '#7c3aed', fontSize: '11px', fontWeight: 700, letterSpacing: '0.03em', marginLeft: '8px', padding: '3px 7px', verticalAlign: 'middle' }}>{id}</span>;
+  return <span className="user-chat-product-badge" style={{ background: '#ede9fe', borderRadius: '6px', color: '#7c3aed', flexShrink: 0, fontSize: '11px', fontWeight: 700, letterSpacing: '0.03em', padding: '3px 7px', verticalAlign: 'middle' }}>{id}</span>;
 }
 
 // Same three-column structure as AdminChatRoom, for regular users:
@@ -45,6 +45,32 @@ const UserChatRoom = ({ conversations, selected, messages, currentUserId, onSele
   const { t } = useLanguage();
   const [search, setSearch] = useState('');
   const [showInfo, setShowInfo] = useState(false);
+  const searchRef = useRef(null);
+  const infoBtnRef = useRef(null);
+  const infoCloseRef = useRef(null);
+
+  // Match AdminChatRoom: switching conversation closes the details sheet.
+  useEffect(() => { setShowInfo(false); }, [selected && selected.id]);
+
+  const closeInfo = () => {
+    setShowInfo(false);
+    if (infoBtnRef.current) infoBtnRef.current.focus();
+  };
+  const toggleInfo = () => {
+    if (showInfo) { closeInfo(); return; }
+    setShowInfo(true);
+    // On phones the info rail is a bottom sheet: move focus into it.
+    if (typeof window !== 'undefined' && window.matchMedia('(max-width: 900px)').matches) {
+      setTimeout(() => { if (infoCloseRef.current) infoCloseRef.current.focus(); }, 0);
+    }
+  };
+  useEffect(() => {
+    if (!showInfo) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') closeInfo(); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showInfo]);
 
   const nameOf = (conv) => conv.type === 'admin_support'
     ? t('Shop Admin')
@@ -71,18 +97,21 @@ const UserChatRoom = ({ conversations, selected, messages, currentUserId, onSele
     selected.listing_location,
   ].filter(Boolean) : [];
 
-  const productCard = (conv, withStatus) => (
-    <Link className="admin-chat-product" to={`/listing/${conv.listing_id}`}>
+  const productCard = (conv, withStatus) => {
+    const inner = (<>
       {conv.listing_cover
         ? <img src={conv.listing_cover} alt="" />
         : <span className="admin-chat-product-thumb" aria-hidden="true" />}
       <span className="admin-chat-product-main">
-        <span className="admin-chat-product-title">{conv.listing_title}<ProductBadge id={conv.listing_product_id} /></span>
+        <span className="admin-chat-product-title"><span className="user-chat-product-title-text">{conv.listing_title}</span><ProductBadge id={conv.listing_product_id} /></span>
         <span className="admin-chat-product-price">{formatPrice(conv.listing_price)}</span>
       </span>
       {withStatus && <StatusTag status={conv.listing_status} size="sm" />}
-    </Link>
-  );
+    </>);
+    return conv.listing_id
+      ? <Link className="admin-chat-product" to={`/listing/${conv.listing_id}`}>{inner}</Link>
+      : <div className="admin-chat-product">{inner}</div>;
+  };
 
   return (
     <div className={`admin-chat-shell user-chat-shell${showInfo ? ' admin-chat-show-info' : ''}`} data-mobile-view={mobileView}>
@@ -94,19 +123,26 @@ const UserChatRoom = ({ conversations, selected, messages, currentUserId, onSele
           </div>
           <label className="admin-chat-search">
             <span aria-hidden="true">⌕</span>
-            <input type="search" value={search} onChange={(e) => setSearch(e.target.value)}
+            <input ref={searchRef} type="search" value={search} onChange={(e) => setSearch(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Escape' && search) { e.preventDefault(); setSearch(''); } }}
               placeholder={t('Search conversations')} aria-label={t('Search conversations')} />
           </label>
         </div>
         <div className="admin-chat-list-scroll">
           {visible.length === 0 && (
-            <div className="admin-empty admin-chat-empty">
-              {search ? t('No conversations match.') : t('No conversations yet')}
+            <div className="admin-empty admin-chat-empty" role="status">
+              <div>{search ? t('No conversations match.') : t('No conversations yet')}</div>
+              {search && (
+                <button type="button" className="user-chat-clear-search"
+                  onClick={() => { setSearch(''); if (searchRef.current) searchRef.current.focus(); }}>
+                  {t('Clear')}
+                </button>
+              )}
             </div>
           )}
           {visible.map((conv) => (
             <button key={conv.id} type="button"
-              className={`admin-chat-item${selected && selected.id === conv.id ? ' is-active' : ''}`}
+              className={`admin-chat-item${selected && selected.id === conv.id ? ' is-active' : ''}${Number(conv.unread_count) > 0 && (!selected || selected.id !== conv.id) ? ' is-unread' : ''}`}
               aria-current={selected && selected.id === conv.id ? 'true' : undefined}
               onClick={() => { onSelect(conv); onMobileViewChange('chat'); }}>
               <Avatar name={nameOf(conv)} />
@@ -119,7 +155,7 @@ const UserChatRoom = ({ conversations, selected, messages, currentUserId, onSele
                 <span className="admin-chat-item-preview">{conv.last_message_body || t('No messages yet.')}</span>
               </span>
               {Number(conv.unread_count) > 0 && (!selected || selected.id !== conv.id) && (
-                <span className="admin-chat-unread">{conv.unread_count}</span>
+                <span className="admin-chat-unread"><span className="user-chat-sr-only">{t('Unread')}: </span>{conv.unread_count}</span>
               )}
             </button>
           ))}
@@ -135,13 +171,13 @@ const UserChatRoom = ({ conversations, selected, messages, currentUserId, onSele
               <Avatar name={nameOf(selected)} size={38} />
               <div className="admin-chat-head-main">
                 <div className="admin-chat-head-name">
-                  {nameOf(selected)}
+                  <span className="user-chat-head-name-text">{nameOf(selected)}</span>
                   {selected.type === 'admin_support' && <span className="admin-chat-support">{t('Support')}</span>}
                 </div>
                 <div className="admin-chat-head-sub">{roleOf(selected)}</div>
               </div>
-              <button type="button" className="admin-chat-info-btn" aria-expanded={showInfo}
-                onClick={() => setShowInfo((v) => !v)}>{t('Details')}</button>
+              <button ref={infoBtnRef} type="button" className="admin-chat-info-btn" aria-expanded={showInfo}
+                aria-controls="user-chat-info" onClick={toggleInfo}>{t('Details')}</button>
             </div>
             {productCard(selected, true)}
             <MessageThread messages={messages} currentUserId={currentUserId} onSend={onSend} height="100%" />
@@ -151,16 +187,18 @@ const UserChatRoom = ({ conversations, selected, messages, currentUserId, onSele
         )}
       </section>
 
-      <aside className="admin-chat-info" aria-label={t('Details')}>
+      <aside id="user-chat-info" className="admin-chat-info" aria-label={t('Details')}>
         {selected && (
           <>
-            <button type="button" className="admin-chat-info-close" aria-label={t('Close details')}
-              onClick={() => setShowInfo(false)}>×</button>
+            <button ref={infoCloseRef} type="button" className="admin-chat-info-close" aria-label={t('Close details')}
+              onClick={closeInfo}>×</button>
             <div className="admin-chat-profile">
               <Avatar name={nameOf(selected)} size={56} />
               <div className="admin-chat-profile-name">{nameOf(selected)}</div>
               <div className="admin-chat-profile-role">{roleOf(selected)}</div>
-              <Link className="admin-chat-profile-link" to={`/listing/${selected.listing_id}`}>{t('View listing')}</Link>
+              {selected.listing_id && (
+                <Link className="admin-chat-profile-link" to={`/listing/${selected.listing_id}`}>{t('View listing')}</Link>
+              )}
             </div>
             <div className="admin-chat-info-card">
               <div className="admin-chat-info-title">{t('Related listing')}</div>
@@ -176,10 +214,12 @@ const UserChatRoom = ({ conversations, selected, messages, currentUserId, onSele
                 <StatusTag status={selected.listing_status} size="sm" />
               </div>
             </div>
-            <Link className="admin-chat-edit-btn" to={`/negotiate/${selected.listing_id}`}
-              style={{ alignItems: 'center', display: 'flex', justifyContent: 'center', textDecoration: 'none' }}>
-              {t('Negotiate')}
-            </Link>
+            {selected.listing_id && selected.type !== 'admin_support' && selected.buyer_id === currentUserId && (
+              <Link className="admin-chat-edit-btn" to={`/negotiate/${selected.listing_id}`}
+                style={{ alignItems: 'center', display: 'flex', justifyContent: 'center', textDecoration: 'none' }}>
+                {t('Negotiate')}
+              </Link>
+            )}
           </>
         )}
       </aside>
