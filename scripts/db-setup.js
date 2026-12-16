@@ -57,6 +57,7 @@ const SCHEMA_FILES = [
   { path: path.join(DB_ROOT, 'migrations', '006_schema_gaps.sql'),        label: 'Migration: admin_quick_replies, negotiation_events, offers columns' },
   { path: path.join(DB_ROOT, 'migrations', '007_admin_buyin.sql'),        label: 'Migration: Point 3 admin buy-in columns' },
   { path: path.join(DB_ROOT, 'migrations', '008_orders.sql'),             label: 'Migration: Point 2 orders table' },
+  { path: path.join(DB_ROOT, 'migrations', '009_notifications.sql'),      label: 'Migration: Point 4 notifications table' },
 ];
 
 const SEED_FILES = [
@@ -70,7 +71,7 @@ const ADMIN_FILES = [
 const EXPECTED_TABLES = [
   'users', 'categories', 'listings', 'listing_images',
   'favorites', 'offers', 'conversations', 'messages',
-  'reports', 'admin_logs', 'admin_quick_replies', 'negotiation_events', 'orders',
+  'reports', 'admin_logs', 'admin_quick_replies', 'negotiation_events', 'orders', 'notifications',
 ];
 
 // ── Parse flags ──────────────────────────────────────────────

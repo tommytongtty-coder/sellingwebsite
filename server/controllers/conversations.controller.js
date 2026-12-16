@@ -1,4 +1,5 @@
 import * as conversationsService from '../services/conversations.service';
+import { notify } from '../services/notifications.service';
 
 export async function getConversations(req, res, next) {
   try {
@@ -54,6 +55,13 @@ export async function sendMessage(req, res, next) {
       sender_id: req.auth.id,
       body: req.body.body,
     });
+    const otherId = conversation.buyer_id === req.auth.id
+      ? conversation.seller_id : conversation.buyer_id;
+    const senderIsAdmin = req.auth.role === 'admin';
+    await notify(otherId, { type: 'chat_message', title: '新訊息',
+      body: conversation.listing_title || '',
+      link: senderIsAdmin ? `/chat/${conversation.id}`
+        : `/console-a7f3d9e2b4?tab=${conversation.seller_id === otherId ? 'Buyer%20Messages' : 'Seller%20Messages'}` });
     res.status(201).json(message);
   } catch (err) {
     next(err);

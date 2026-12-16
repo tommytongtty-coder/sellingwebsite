@@ -4,6 +4,8 @@ import * as usersRepository from '../repositories/users.repository';
 import * as listingsRepository from '../repositories/listings.repository';
 import * as ordersService from './orders.service';
 import { calculateFees } from './fees.service';
+import { notify, notifyAdmin } from './notifications.service';
+const ADMIN_PATH = '/console-a7f3d9e2b4';
 
 // Shared fee calculation lives in fees.service (avoids a circular
 // import with orders.service); re-exported for existing callers.
@@ -113,6 +115,9 @@ export async function startNegotiation(listingId, buyerId, details) {
   const message = await conversationsService.sendMessage({
     conversation_id: conv.id, sender_id: buyerId, body: lines.join('\n'),
   });
+  await notifyAdmin({ type: 'offer_new', title: '買家新出價',
+    body: `${listing.title}${offerAmount != null ? ' · ' + fmtPrice(offerAmount) : ''}`,
+    link: `${ADMIN_PATH}?tab=Buyer%20Messages` });
 
   return { offer, message, conversation_id: conv.id, created: true };
 }
@@ -166,6 +171,9 @@ export async function createOfferWithNotification({ listing_id, buyer_id, amount
   const message = await conversationsService.sendMessage({
     conversation_id: conv.id, sender_id: buyer_id, body: msgBody,
   });
+  await notifyAdmin({ type: 'offer_new', title: '買家新出價',
+    body: `${listing ? listing.title : ''} · ${fmtPrice(amount)}`,
+    link: `${ADMIN_PATH}?tab=Buyer%20Messages` });
 
   return { offer, message, conversation_id: conv.id };
 }
@@ -256,6 +264,8 @@ export async function updateOfferWithNotification(offerId, buyerId, updates) {
   const message = await conversationsService.sendMessage({
     conversation_id: conv.id, sender_id: buyerId, body: lines.join('\n'),
   });
+  await notifyAdmin({ type: 'offer_update', title: '買家更新出價',
+    body: offer.ref_number, link: `${ADMIN_PATH}?tab=Buyer%20Messages` });
 
   return { offer: updated, message, changes };
 }
@@ -278,6 +288,8 @@ export async function adminCounterWithNotification(offerId, adminId, amount) {
   const message = await conversationsService.sendMessage({
     conversation_id: conv.id, sender_id: adminId, body: msgBody,
   });
+  await notify(offer.buyer_id, { type: 'offer_counter', title: '店長還價',
+    body: `${offer.ref_number} · ${fmtPrice(amount)}`, link: `/chat/${conv.id}` });
 
   return { offer: await offersRepository.findById(offerId), message };
 }
@@ -349,6 +361,9 @@ export async function buyerCounterOffer(offerId, buyerId, amount) {
   const message = await conversationsService.sendMessage({
     conversation_id: conv.id, sender_id: buyerId, body: msgBody,
   });
+  await notifyAdmin({ type: 'offer_counter', title: '買家還價',
+    body: `${offer.ref_number} · ${fmtPrice(amount)}`,
+    link: `${ADMIN_PATH}?tab=Buyer%20Messages` });
 
   return { offer: updated, message };
 }

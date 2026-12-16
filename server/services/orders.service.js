@@ -2,6 +2,8 @@ import * as ordersRepository from '../repositories/orders.repository';
 import * as listingsRepository from '../repositories/listings.repository';
 import * as conversationsService from './conversations.service';
 import { calculateFees } from './fees.service';
+import { notify, notifyAdmin } from './notifications.service';
+const ADMIN_PATH = '/console-a7f3d9e2b4';
 
 // Point 2: orders. The shop admin sells shop-owned stock to the
 // buyer; the original seller is never involved or exposed.
@@ -100,6 +102,11 @@ export async function createFromAcceptedOffer(offer, agreedAmount) {
       ? '請填寫收件人姓名、電話同地址，再以 FPS / 銀行轉帳付款並提交付款參考。'
       : '請以 FPS / 銀行轉帳付款並提交付款參考，店長確認收款後安排面交。',
   ]);
+  await notifyAdmin({ type: 'order_created', title: '新訂單',
+    body: `${order.order_number} · ${hkd(order.total_amount)}`,
+    link: `${ADMIN_PATH}?tab=Orders` });
+  await notify(order.buyer_id, { type: 'order_created', title: '訂單已建立，請付款',
+    body: `${order.order_number} · 總額 ${hkd(order.total_amount)}`, link: '/user?tab=Orders' });
   return { order, created: true };
 }
 
@@ -206,6 +213,9 @@ export async function submitPayment(id, user, body) {
     `付款參考: ${reference}`,
     '待店長確認收款。',
   ]);
+  await notifyAdmin({ type: 'order_payment_submitted', title: '買家已提交付款',
+    body: `${updated.order_number} · ${hkd(updated.total_amount)}`,
+    link: `${ADMIN_PATH}?tab=Orders` });
   return updated;
 }
 
@@ -223,6 +233,8 @@ export async function confirmPayment(id, adminId) {
       ? '店舖會安排順豐寄出，寄出後會提供運單號碼。'
       : '店舖會安排面交，請留意訊息。',
   ]);
+  await notify(updated.buyer_id, { type: 'order_paid', title: '店長已確認收款',
+    body: updated.order_number, link: '/user?tab=Orders' });
   return updated;
 }
 
@@ -243,6 +255,10 @@ export async function handover(id, adminId, body) {
       ? `順豐運單號碼: ${updated.sf_tracking_number}`
       : '面交安排中，請同店長確認時間地點。',
   ]);
+  await notify(updated.buyer_id, { type: 'order_handover', title: '訂單交收中',
+    body: updated.sf_tracking_number
+      ? `${updated.order_number} · 順豐 ${updated.sf_tracking_number}` : updated.order_number,
+    link: '/user?tab=Orders' });
   return updated;
 }
 
@@ -262,5 +278,12 @@ export async function complete(id, user) {
   await postOrderMessage(updated, user.id, '訂單已完成', [
     '多謝惠顧，商品已交收完成。',
   ]);
+  if (user.role === 'admin') {
+    await notify(updated.buyer_id, { type: 'order_completed', title: '訂單已完成',
+      body: updated.order_number, link: '/user?tab=Orders' });
+  } else {
+    await notifyAdmin({ type: 'order_completed', title: '買家確認訂單完成',
+      body: updated.order_number, link: `${ADMIN_PATH}?tab=Orders` });
+  }
   return updated;
 }

@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { shell } from '../styles/globals';
 import { useLanguage } from '../i18n';
 import { LanguageMenu, pillButton } from './headerMenus';
+import NotificationBell from './NotificationBell';
 
 // Deliberately darker than the public header's #0f172a so it is always obvious
 // you are looking at the moderation console and not the storefront.
@@ -100,6 +101,7 @@ const AdminHeader = ({ tabs, activeTab, onTabChange, search, onSearchChange, sho
             style={{ alignItems: 'center', display: 'flex', gap: '12px' }}
           >
             <LanguageMenu />
+            {admin && <NotificationBell admin />}
             {admin && (
               <div style={{ ...pillButton, cursor: 'default', padding: '5px 6px 5px 14px' }}>
                 <span className="admin-username">{admin.username}</span>

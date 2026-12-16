@@ -416,3 +416,17 @@ export const adminHandoverOrder = (id, sfTrackingNumber) =>
     body: JSON.stringify({ sf_tracking_number: sfTrackingNumber || null }),
   });
 export const adminCompleteOrder = (id) => adminFetch(`/api/orders/${id}/complete`, { method: 'POST' });
+
+// ── Point 4: Notifications ──
+// Same endpoint for shopper and admin; the token decides whose
+// notifications come back. Admin must use adminFetch.
+export const getNotifications = () => apiFetch('/api/notifications');
+export const markNotificationRead = (id) =>
+  apiFetch(`/api/notifications/${id}/read`, { method: 'PATCH' });
+export const markAllNotificationsRead = () =>
+  apiFetch('/api/notifications/read-all', { method: 'PATCH' });
+export const adminGetNotifications = () => adminFetch('/api/notifications');
+export const adminMarkNotificationRead = (id) =>
+  adminFetch(`/api/notifications/${id}/read`, { method: 'PATCH' });
+export const adminMarkAllNotificationsRead = () =>
+  adminFetch('/api/notifications/read-all', { method: 'PATCH' });

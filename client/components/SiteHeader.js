@@ -4,6 +4,7 @@ import { shell } from '../styles/globals';
 import { useLanguage } from '../i18n';
 import { useAuth } from '../auth';
 import { LanguageMenu, AccountMenu } from './headerMenus';
+import NotificationBell from './NotificationBell';
 
 const SiteHeader = () => {
   const { t } = useLanguage();
@@ -128,6 +129,7 @@ const SiteHeader = () => {
           }}
         >
           <LanguageMenu />
+          {user && <NotificationBell />}
           {user ? (
             <AccountMenu items={[{ key: 'listings', label: t('My listings'), to: '/user' }]} />
           ) : (

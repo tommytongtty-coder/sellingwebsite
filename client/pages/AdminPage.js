@@ -98,7 +98,13 @@ const AdminPage = () => {
   const [offerActionLoading, setOfferActionLoading] = useState(false);
   const [threadOffer, setThreadOffer] = useState(null);
   const [selectedProduct, setSelectedProduct] = useState(null);
-  const [activeAdminTab, setActiveAdminTab] = useState('All Product');
+  const [activeAdminTab, setActiveAdminTab] = useState(() => {
+    // Notification deep links: ?tab=Orders / Buyer Messages / ...
+    if (typeof window === 'undefined') return 'All Product';
+    const tab = new URLSearchParams(window.location.search).get('tab');
+    return ['All Product', 'Seller Messages', 'Buyer Messages', 'Orders', 'Logs'].includes(tab)
+      ? tab : 'All Product';
+  });
   const [chatMobileView, setChatMobileView] = useState('list');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');

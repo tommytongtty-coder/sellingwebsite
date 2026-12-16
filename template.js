@@ -521,6 +521,11 @@ export default ({markup, css}) => {
                 .admin-table td{ font-size: 14px; }
                 .status-tag{ font-size: 12px !important; padding: 5px 10px !important; }
               }
+              .notification-dropdown button{ white-space: normal !important; }
+              .admin-actions .notification-dropdown button{ display: block !important; }
+              @media (max-width: 640px){
+                .notification-dropdown{ position: fixed !important; left: 12px !important; right: 12px !important; top: 76px !important; width: auto !important; }
+              }
               @media (max-width: 340px){
                 .hero-stats{ grid-template-columns: 1fr !important; }
                 .hero-card{ padding: 16px !important; }

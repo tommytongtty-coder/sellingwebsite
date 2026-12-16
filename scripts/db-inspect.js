@@ -3,7 +3,7 @@
  *
  * Loads .env, connects to the configured MySQL database, and reports:
  *   - Connection info (host, port, database, SSL, MySQL version)
- *   - Which of the 13 expected tables exist
+ *   - Which of the 14 expected tables exist
  *   - Critical column checks (conversations.type, listings.is_certified, etc.)
  *   - Row counts per table
  *   - Whether an admin user exists
@@ -52,7 +52,7 @@ const cfg = {
 const EXPECTED_TABLES = [
   'users', 'categories', 'listings', 'listing_images',
   'favorites', 'offers', 'conversations', 'messages',
-  'reports', 'admin_logs', 'admin_quick_replies', 'negotiation_events', 'orders',
+  'reports', 'admin_logs', 'admin_quick_replies', 'negotiation_events', 'orders', 'notifications',
 ];
 
 // Critical columns that migrations add or that the app relies on
@@ -82,6 +82,8 @@ const CRITICAL_COLUMNS = [
   { table: 'orders',        column: 'payment_method',  note: 'Added by 008_orders.sql — ENUM fps/bank_transfer, NULL until paid' },
   { table: 'orders',        column: 'status',       note: 'Added by 008_orders.sql — pending_payment..completed/cancelled' },
   { table: 'orders',        column: 'sf_tracking_number', note: 'Added by 008_orders.sql — SF Express tracking' },
+  { table: 'notifications', column: 'user_id',          note: 'Added by 009_notifications.sql — recipient' },
+  { table: 'notifications', column: 'is_read',          note: 'Added by 009_notifications.sql — unread bell count' },
 ];
 
 // ── Helpers ──────────────────────────────────────────────────

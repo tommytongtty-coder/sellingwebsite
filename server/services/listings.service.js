@@ -2,6 +2,7 @@ import * as listingsRepository from '../repositories/listings.repository';
 import * as conversationsRepository from '../repositories/conversations.repository';
 import * as messagesRepository from '../repositories/messages.repository';
 import * as usersRepository from '../repositories/users.repository';
+import { notifyAdmin } from './notifications.service';
 
 const VALID_CONDITIONS = ['new', 'like_new', 'used', 'open_box'];
 
@@ -107,6 +108,9 @@ export async function publishListing(id, sellerId) {
 
   const conversation = await openAdminThread(listing, sellerId);
   const updated = await listingsRepository.update(id, { status: 'pending' });
+  await notifyAdmin({ type: 'listing_submitted', title: '賣家提交新商品',
+    body: `${listing.title} · HK$${Number(listing.price).toLocaleString()}`,
+    link: '/console-a7f3d9e2b4?tab=All%20Product' });
   return { ...updated, conversation_id: conversation ? conversation.id : null };
 }
 

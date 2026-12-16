@@ -1,5 +1,7 @@
 import * as repo from '../repositories/buyin.repository';
 import { calculateFees } from './offers.service';
+import { notify, notifyAdmin } from './notifications.service';
+const ADMIN_PATH = '/console-a7f3d9e2b4';
 
 function err(msg, status) { const e = new Error(msg); e.status = status; return e; }
 const hkd = (n) => `HK$${Number(n).toLocaleString()}`;
@@ -24,6 +26,8 @@ export async function adminCounterBuyin(listingId, amount, adminId) {
   });
   await repo.postSellerAdminMessage(l, adminId,
     `店長買入還價：${hkd(price)}（你開價 ${hkd(l.buyin_ask_price || l.price)}）。接受後請交貨俾店舖，收貨後結算付款。`);
+  await notify(l.seller_id, { type: 'buyin_counter', title: '店長買入還價',
+    body: `${l.title} · ${hkd(price)}`, link: '/user?tab=Selling' });
   return updated;
 }
 export async function sellerAcceptBuyin(listingId, sellerId) {
@@ -40,6 +44,8 @@ export async function sellerAcceptBuyin(listingId, sellerId) {
   });
   await repo.postSellerAdminMessage(l, sellerId,
     `我接受買入價 ${hkd(agreed)}。結算：${hkd(agreed)} − 平台費 ${hkd(platformFee)} = ${hkd(payout)}，收貨後付款。`);
+  await notifyAdmin({ type: 'buyin_accepted', title: '賣家接受買入價',
+    body: `${l.title} · ${hkd(agreed)}`, link: `${ADMIN_PATH}?tab=All%20Product` });
   return updated;
 }
 export async function sellerRejectBuyin(listingId, sellerId) {
@@ -50,6 +56,8 @@ export async function sellerRejectBuyin(listingId, sellerId) {
   const updated = await repo.updateListing(listingId, { buyin_status: 'rejected' });
   await repo.postSellerAdminMessage(l, sellerId,
     `我唔接受買入價 ${hkd(l.buyin_counter_price)}，請店長再出價或者傾吓。`);
+  await notifyAdmin({ type: 'buyin_rejected', title: '賣家拒絕買入價',
+    body: `${l.title} · ${hkd(l.buyin_counter_price)}`, link: `${ADMIN_PATH}?tab=All%20Product` });
   return updated;
 }
 export async function adminReceiveBuyin(listingId, adminId) {
@@ -60,6 +68,8 @@ export async function adminReceiveBuyin(listingId, adminId) {
   });
   await repo.postSellerAdminMessage(l, adminId,
     `店舖已收貨「${l.title}」，付款處理中，結算 ${hkd(l.buyin_seller_payout)}。`);
+  await notify(l.seller_id, { type: 'buyin_received', title: '店舖已收貨',
+    body: `${l.title} · 結算 ${hkd(l.buyin_seller_payout)}`, link: '/user?tab=Selling' });
   return updated;
 }
 export async function adminPaySeller(listingId, adminId) {
@@ -71,5 +81,7 @@ export async function adminPaySeller(listingId, adminId) {
   });
   await repo.postSellerAdminMessage(l, adminId,
     `已付款俾你：結算 ${hkd(l.buyin_seller_payout)}（成交 ${hkd(l.buyin_agreed_price)} − 平台費 ${hkd(l.buyin_platform_fee)}）。商品已歸店舖並上架，之後銷售同你無關，多謝。`);
+  await notify(l.seller_id, { type: 'buyin_paid', title: '店舖已付款俾你',
+    body: `${l.title} · 結算 ${hkd(l.buyin_seller_payout)}`, link: '/user?tab=Selling' });
   return updated;
 }
