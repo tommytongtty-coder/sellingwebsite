@@ -74,10 +74,22 @@ const ChatPage = () => {
     if (String(conv.id) !== String(id)) history.push(`/chat/${conv.id}`);
   };
 
+  // Mobile full-screen thread: back returns to the Selling/Buying list
+  // the conversation belongs to (site header comes back with that page).
+  const handleMobileViewChange = (view) => {
+    if (view === 'list' && id) {
+      const tab = conversation && user && String(conversation.seller_id) === String(user.id)
+        ? 'Selling' : 'Buying';
+      history.push(`/user?tab=${tab}`);
+      return;
+    }
+    setMobileView(view);
+  };
+
   if (!authLoading && !user) return <Redirect to="/login" />;
 
   return (
-    <div style={{
+    <div className="chat-page" data-mobile-view={mobileView} style={{
       background: 'radial-gradient(circle at top left, rgba(139, 92, 246, 0.08), transparent 28%), #f6f7fb',
       color: '#111827', fontFamily: 'Roboto, sans-serif', minHeight: '100vh',
     }}>
@@ -101,7 +113,7 @@ const ChatPage = () => {
             {t('Loading messages...')}
           </div>
         ) : (
-          <section style={{ ...card, overflow: 'hidden', padding: 0 }}>
+          <section className="chat-page-card" style={{ ...card, overflow: 'hidden', padding: 0 }}>
             <UserChatRoom
               conversations={conversations.length ? conversations : (conversation ? [conversation] : [])}
               selected={conversation}
@@ -110,7 +122,7 @@ const ChatPage = () => {
               onSelect={handleSelect}
               onSend={handleSend}
               mobileView={mobileView}
-              onMobileViewChange={setMobileView}
+              onMobileViewChange={handleMobileViewChange}
             />
           </section>
         )}

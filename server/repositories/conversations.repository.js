@@ -6,6 +6,10 @@ export async function findByUserId(userId) {
     `SELECT c.id, c.listing_id, c.buyer_id, c.seller_id, c.type, c.updated_at,
             l.title AS listing_title, l.price AS listing_price,
             l.status AS listing_status, l.product_id AS listing_product_id,
+            l.buyin_status, l.buyin_counter_price, l.buyin_agreed_price,
+            l.buyin_platform_fee, l.buyin_seller_payout,
+            (SELECT o.status FROM offers o WHERE o.listing_id = l.id AND o.buyer_id = c.buyer_id ORDER BY o.created_at DESC LIMIT 1) AS offer_status,
+            (SELECT o.amount FROM offers o WHERE o.listing_id = l.id AND o.buyer_id = c.buyer_id ORDER BY o.created_at DESC LIMIT 1) AS offer_amount,
             (SELECT li.image_url FROM listing_images li
                WHERE li.listing_id = l.id AND li.is_cover = TRUE
                LIMIT 1) AS listing_cover,
@@ -42,6 +46,10 @@ export async function findById(id) {
             l.manufacturer AS listing_manufacturer, l.vram_gb AS listing_vram_gb,
             l.condition AS listing_condition, l.location AS listing_location,
             l.description AS listing_description, l.quantity AS listing_quantity,
+            l.buyin_status, l.buyin_counter_price, l.buyin_agreed_price,
+            l.buyin_platform_fee, l.buyin_seller_payout,
+            (SELECT o.status FROM offers o WHERE o.listing_id = l.id AND o.buyer_id = c.buyer_id ORDER BY o.created_at DESC LIMIT 1) AS offer_status,
+            (SELECT o.amount FROM offers o WHERE o.listing_id = l.id AND o.buyer_id = c.buyer_id ORDER BY o.created_at DESC LIMIT 1) AS offer_amount,
             (SELECT li.image_url FROM listing_images li
                WHERE li.listing_id = l.id AND li.is_cover = TRUE
                LIMIT 1) AS listing_cover,

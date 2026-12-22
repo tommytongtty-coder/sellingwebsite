@@ -172,7 +172,7 @@ const UserChatRoom = ({ conversations, selected, messages, currentUserId, onSele
               <Avatar name={nameOf(selected)} size={38} />
               <div className="admin-chat-head-main">
                 <div className="admin-chat-head-name">
-                  <span className="user-chat-head-name-text">{nameOf(selected)}</span>
+                  <span className="user-chat-head-name-text">@{nameOf(selected)}</span>
                   {selected.type === 'admin_support' && <span className="admin-chat-support">{t('Support')}</span>}
                 </div>
                 <div className="admin-chat-head-sub">{roleOf(selected)}</div>
@@ -181,6 +181,15 @@ const UserChatRoom = ({ conversations, selected, messages, currentUserId, onSele
                 aria-controls="user-chat-info" onClick={toggleInfo}>{t('Details')}</button>
             </div>
             {productCard(selected, true)}
+            {(() => {
+              const st = selected.listing_status === 'sold' ? 'Item sold'
+                : selected.buyin_status === 'countered' ? `Admin offered ${formatPrice(selected.buyin_counter_price)} · 等你接受`
+                : selected.buyin_status === 'accepted' ? `ACCEPTED · Settlement ${formatPrice(selected.buyin_seller_payout)}`
+                : selected.buyin_status === 'owned' ? `COMPLETED · You received ${formatPrice(selected.buyin_seller_payout)}`
+                : selected.offer_status ? `${String(selected.offer_status).toUpperCase()} · You offered ${formatPrice(selected.offer_amount)}`
+                : '';
+              return st ? <div className="chat-status-line">{st}</div> : null;
+            })()}
             <MessageThread messages={messages} currentUserId={currentUserId} onSend={onSend} height="100%" />
           </>
         ) : (

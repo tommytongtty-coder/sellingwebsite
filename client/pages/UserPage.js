@@ -5,7 +5,7 @@ import { shell, card } from '../styles/globals';
 import SiteHeader from '../components/SiteHeader';
 import { useAuth } from '../auth';
 import { useLanguage } from '../i18n';
-import { getMyListings, getMyFavorites, getMyOffers, getMyOrders, openAdminChat, sellerAcceptBuyin, sellerRejectBuyin } from '../services/api';
+import { getMyListings, getMyFavorites, getMyOffers, getMyOrders, getConversations, openAdminChat, openBuyerAdminChat, sellerAcceptBuyin, sellerRejectBuyin } from '../services/api';
 import { BuyerOrderCard, normalizeOrders } from '../components/OrderCards';
 
 const STATUS_STYLE = {
@@ -46,6 +46,64 @@ const HeartIcon = ({ size = 16 }) => (
   </svg>
 );
 
+
+function formatChatDate(dateStr) {
+  if (!dateStr) return '';
+  const d = new Date(dateStr);
+  if (isNaN(d.getTime())) return '';
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+}
+function money(n) { return `HK$${Number(n || 0).toLocaleString()}`; }
+function sellingStatusLine(item) {
+  const bs = item.buyin_status;
+  if (bs === 'countered') return { label: 'Admin offered', text: money(item.buyin_counter_price) };
+  if (bs === 'accepted') return { label: 'ACCEPTED', text: `Settlement ${money(item.buyin_seller_payout)} · 等交貨俾店舖` };
+  if (bs === 'received') return { label: 'RECEIVED', text: `Settlement ${money(item.buyin_seller_payout)} · 等店舖付款` };
+  if (bs === 'owned') return { label: 'COMPLETED', text: `You received ${money(item.buyin_seller_payout)}` };
+  if (bs === 'rejected') return { label: 'REJECTED', text: '你已拒絕店長還價' };
+  if (item.status === 'pending') return { label: 'PENDING', text: `You asked ${money(item.buyin_ask_price || item.price)} · 等店長還價` };
+  return { label: (item.status || '').toUpperCase(), text: money(item.price) };
+}
+function buyingStatusLine(item) {
+  const st = item.offer_status;
+  if (st === 'accepted') return { label: 'ACCEPTED', text: `You offered ${money(item.amount)}` };
+  if (st === 'countered') return { label: 'COUNTERED', text: '店長已還價，入去睇' };
+  if (st === 'rejected') return { label: 'REJECTED', text: `You offered ${money(item.amount)}` };
+  if (item.amount != null) return { label: '', text: `You offered ${money(item.amount)}` };
+  return { label: '', text: money(item.price) };
+}
+
+// Carousell-style conversation row: Admin icon+name, date, product title,
+// latest message, product thumb (SOLD tag), offer status small line.
+function ConvRow({ title, cover, sold, conv, fallbackDate, status, onClick, children }) {
+  const unread = conv && Number(conv.unread_count) > 0;
+  const line = status || { label: '', text: '' };
+  return (
+    <div className="conv-row" role="button" tabIndex={0} onClick={onClick}
+      onKeyDown={(e) => { if (e.key === 'Enter') onClick(); }}>
+      <div className="conv-row-ava" aria-hidden="true">A</div>
+      <div className="conv-row-main">
+        <div className="conv-row-top">
+          <span className="conv-row-admin">Shop Admin{unread && <span className="conv-row-dot" aria-label="未讀" />}</span>
+          <span className="conv-row-date">{formatChatDate((conv && (conv.last_message_time || conv.updated_at)) || fallbackDate)}</span>
+        </div>
+        <div className="conv-row-title">{title}</div>
+        <div className="conv-row-msg">{(conv && conv.last_message_body) || '未有對話，撳入去同店長傾'}</div>
+        <div className="conv-row-status">
+          {line.label && <span className="conv-row-status-label">{line.label}&nbsp;&nbsp;</span>}
+          <span>{line.text}</span>
+        </div>
+        {children}
+      </div>
+      <div className="conv-row-thumb">
+        {cover ? <img src={cover} alt="" /> : <span className="conv-row-thumb-empty" aria-hidden="true" />}
+        {sold && <span className="conv-row-sold">SOLD</span>}
+      </div>
+    </div>
+  );
+}
+
 const UserPage = () => {
   const { user, loading: authLoading } = useAuth();
   const { t } = useLanguage();
@@ -55,7 +113,7 @@ const UserPage = () => {
   const [activeTab, setActiveTab] = useState(
     ['Selling', 'Buying', 'Orders', 'Favorites'].includes(queryTab) ? queryTab : 'Selling'
   );
-  const tabs = ['Selling', 'Buying', 'Orders', 'Favorites', 'Chat'];
+  const tabs = ['Selling', 'Buying', 'Orders', 'Favorites'];
 
   // Deep link support, e.g. /user?tab=Orders after accepting a counter offer
   useEffect(() => {
@@ -73,6 +131,7 @@ const UserPage = () => {
   const [ordersError, setOrdersError] = useState('');
   const [buyinBusyId, setBuyinBusyId] = useState(null);
   const [buyinError, setBuyinError] = useState('');
+  const [conversations, setConversations] = useState([]);
 
   useEffect(() => {
     if (!user) return;
@@ -85,6 +144,10 @@ const UserPage = () => {
       .then((rows) => setBuyingItems(rows))
       .catch((err) => console.error('Failed to load offers:', err))
       .finally(() => setLoadingBuying(false));
+
+    getConversations()
+      .then((rows) => setConversations(Array.isArray(rows) ? rows : []))
+      .catch(() => setConversations([]));
 
     getMyFavorites()
       .then((rows) => setFavoriteItems(Array.isArray(rows) ? rows : []))
@@ -109,6 +172,11 @@ const UserPage = () => {
   // Open or get the admin chat for a listing, then navigate to it
   const goToAdminChat = (listingId) => {
     openAdminChat(listingId)
+      .then((conv) => history.push(`/chat/${conv.id}`))
+      .catch((err) => console.error('Failed to open admin chat:', err));
+  };
+  const goToBuyerChat = (listingId) => {
+    openBuyerAdminChat(listingId)
       .then((conv) => history.push(`/chat/${conv.id}`))
       .catch((err) => console.error('Failed to open admin chat:', err));
   };
@@ -214,7 +282,7 @@ const UserPage = () => {
               className="user-tab"
               aria-label={tab === 'Favorites' ? t('Favorites') : undefined}
               key={tab}
-              onClick={() => (tab === 'Chat' ? history.push('/chat') : setActiveTab(tab))}
+              onClick={() => setActiveTab(tab)}
               style={{
                 alignItems: 'center',
                 background: 'none',
@@ -236,118 +304,32 @@ const UserPage = () => {
           ))}
         </div>
 
-        {/* Selling tab */}
+        {/* Selling tab: each listing is a conversation row with Shop Admin */}
         {activeTab === 'Selling' && (
-          <div style={{ display: 'grid', gap: '14px' }}>
-            <div
-              style={{
-                alignItems: 'center',
-                display: 'flex',
-                justifyContent: 'space-between',
-                marginBottom: '4px',
-              }}
-            >
-              <div style={{ fontSize: '16px', fontWeight: 700 }}>
-                {t('Your Listings')} ({sellingItems.length})
-              </div>
-              <Link
-                to="/sell"
-                style={{
-                  background: 'linear-gradient(135deg, #8b5cf6, #ec4899)',
-                  borderRadius: '8px',
-                  color: '#fff',
-                  fontSize: '14px',
-                  fontWeight: 700,
-                  padding: '10px 20px',
-                  textDecoration: 'none',
-                }}
-              >
+          <div className="conv-list">
+            <div style={{ alignItems: 'center', display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
+              <div style={{ fontSize: '16px', fontWeight: 700 }}>{t('Your Listings')} ({sellingItems.length})</div>
+              <Link to="/sell" style={{ background: 'linear-gradient(135deg, #8b5cf6, #ec4899)', borderRadius: '8px', color: '#fff', fontSize: '14px', fontWeight: 700, padding: '10px 20px', textDecoration: 'none' }}>
                 {t('+ New Listing')}
               </Link>
             </div>
-
-            {loadingSelling && (
-              <div style={{ color: '#64748b', fontSize: '14px', padding: '20px', textAlign: 'center' }}>
-                {t('Loading listings...')}
-              </div>
-            )}
-
+            {loadingSelling && <div style={{ color: '#64748b', fontSize: '14px', padding: '20px', textAlign: 'center' }}>{t('Loading listings...')}</div>}
             {!loadingSelling && sellingItems.length === 0 && (
               <div className="user-empty-card" style={{ ...card, padding: '40px', textAlign: 'center' }}>
-                <div style={{ color: '#94a3b8', fontSize: '15px', marginBottom: '14px' }}>
-                  {t("You don't have any listings yet")}
-                </div>
-                <Link
-                  to="/sell"
-                  style={{
-                    background: 'linear-gradient(135deg, #8b5cf6, #ec4899)',
-                    borderRadius: '10px',
-                    color: '#fff',
-                    fontSize: '14px',
-                    fontWeight: 700,
-                    padding: '12px 24px',
-                    textDecoration: 'none',
-                  }}
-                >
-                  {t('Create your first listing')}
-                </Link>
+                <div style={{ color: '#94a3b8', fontSize: '15px', marginBottom: '14px' }}>{t("You don't have any listings yet")}</div>
+                <Link to="/sell" style={{ background: 'linear-gradient(135deg, #8b5cf6, #ec4899)', borderRadius: '10px', color: '#fff', fontSize: '14px', fontWeight: 700, padding: '12px 24px', textDecoration: 'none' }}>{t('Create your first listing')}</Link>
               </div>
             )}
-
             {buyinError && (<div role="alert" style={{background:'#fef2f2',border:'1px solid #fecaca',borderRadius:'12px',color:'#b91c1c',fontSize:'14px',padding:'12px 16px'}}>{buyinError}</div>)}
             {sellingItems.map((item) => {
-              const st = STATUS_STYLE[item.status] || STATUS_STYLE.draft;
+              const conv = conversations.find((c) => String(c.listing_id) === String(item.id) && String(c.seller_id) === String(user && user.id));
               return (
-                <div
-                  className="user-item"
-                  key={item.id}
-                  onClick={() => goToAdminChat(item.id)}
-                  style={{
-                    ...card,
-                    alignItems: 'center',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    gap: '18px',
-                    padding: '20px 24px',
-                  }}
-                >
-                  {item.cover_image ? (
-                    <img
-                      src={item.cover_image}
-                      alt=""
-                      style={{
-                        borderRadius: '14px',
-                        flexShrink: 0,
-                        height: '60px',
-                        objectFit: 'cover',
-                        width: '60px',
-                      }}
-                    />
-                  ) : (
-                    <div
-                      style={{
-                        background: 'linear-gradient(135deg, #8b5cf633, #8b5cf611)',
-                        border: '1.5px solid #8b5cf644',
-                        borderRadius: '14px',
-                        flexShrink: 0,
-                        height: '60px',
-                        width: '60px',
-                      }}
-                    />
-                  )}
-                  <div className="user-item-main" style={{ flex: 1, minWidth: 0 }}>
-                    <div className="user-item-title" style={{ fontSize: '15px', fontWeight: 700, marginBottom: '4px' }}>
-                      {item.title}
-                    </div>
-                    <div style={{ color: '#64748b', fontSize: '13px' }}>
-                      {formatCondition(item.condition)} · {timeAgo(item.created_at, t)}{item.buyin_status && item.buyin_status!=='none' ? ` · 買入:${{countered:'店長已還價',rejected:'你已拒絕',accepted:'已接受等交貨',received:'店舖已收貨',owned:'已結算歸店舖'}[item.buyin_status]||item.buyin_status}` : ''}{item.buyin_status==='countered' ? ` 店長出價 HK$${Number(item.buyin_counter_price).toLocaleString()}` : ''}{item.buyin_seller_payout ? ` · 成交 HK$${Number(item.buyin_agreed_price).toLocaleString()} − 平台費 HK$${Number(item.buyin_platform_fee).toLocaleString()} = 結算 HK$${Number(item.buyin_seller_payout).toLocaleString()}` : ''}
-                    </div>
-                  </div>
-                  <div className="user-item-price" style={{ color: '#111827', fontSize: '16px', fontWeight: 700, minWidth: '90px', textAlign: 'right' }}>
-                    {formatPrice(item.price)}
-                  </div>
+                <ConvRow key={item.id} title={item.title} cover={item.cover_image}
+                  sold={item.status === 'sold'} conv={conv} fallbackDate={item.created_at}
+                  status={sellingStatusLine(item)}
+                  onClick={() => (conv ? history.push(`/chat/${conv.id}`) : goToAdminChat(item.id))}>
                   {item.buyin_status === 'countered' && (
-                    <div className="user-buyin-actions" style={{display:'flex',gap:'8px',flexShrink:0}}>
+                    <div className="user-buyin-actions" style={{display:'flex',gap:'8px',marginTop:'10px'}}>
                       <button type="button" disabled={buyinBusyId===item.id} style={{background:'#7c3aed',border:0,borderRadius:'999px',color:'#fff',cursor:'pointer',fontWeight:700,minHeight:'44px',padding:'8px 14px',whiteSpace:'nowrap',opacity:buyinBusyId===item.id?0.6:1}}
                         onClick={(e)=>{e.stopPropagation(); if(!window.confirm(`接受店長買入價 HK$${Number(item.buyin_counter_price).toLocaleString()}？接受後請交貨俾店舖。`))return; setBuyinBusyId(item.id); setBuyinError(''); sellerAcceptBuyin(item.id).then(()=>getMyListings().then(setSellingItems)).catch(err=>setBuyinError(err.message)).finally(()=>setBuyinBusyId(null));}}>
                         接受買入價
@@ -358,120 +340,43 @@ const UserPage = () => {
                       </button>
                     </div>
                   )}
-                  <span
-                    className="user-item-badge"
-                    style={{
-                      background: st.bg,
-                      borderRadius: '999px',
-                      color: st.color,
-                      fontSize: '12px',
-                      fontWeight: 700,
-                      minWidth: '64px',
-                      padding: '6px 14px',
-                      textAlign: 'center',
-                    }}
-                  >
-                    {st.label}
-                  </span>
-                </div>
+                </ConvRow>
               );
             })}
           </div>
         )}
 
-        {/* Buying tab */}
+        {/* Buying tab: each offer / buyer conversation is a row with Shop Admin */}
         {activeTab === 'Buying' && (
-          <div style={{ display: 'grid', gap: '14px' }}>
-            {loadingBuying && (
-              <div style={{ color: '#64748b', fontSize: '14px', padding: '20px', textAlign: 'center' }}>
-                {t('Loading offers...')}
-              </div>
-            )}
-
-            {!loadingBuying && buyingItems.length === 0 && (
+          <div className="conv-list">
+            {loadingBuying && <div style={{ color: '#64748b', fontSize: '14px', padding: '20px', textAlign: 'center' }}>{t('Loading offers...')}</div>}
+            {!loadingBuying && buyingItems.length === 0 && conversations.filter((c) => String(c.buyer_id) === String(user && user.id)).length === 0 && (
               <div className="user-empty-card" style={{ ...card, padding: '40px', textAlign: 'center' }}>
-                <div style={{ color: '#94a3b8', fontSize: '15px' }}>
-                  {t("You haven't made any offers yet")}
-                </div>
+                <div style={{ color: '#94a3b8', fontSize: '15px' }}>{t("You haven't made any offers yet")}</div>
               </div>
             )}
-
-            {buyingItems.map((item) => (
-              <div
-                className="user-item"
-                key={item.id}
-                onClick={() => history.push(`/negotiate/${item.listing_id || item.id}`)}
-                style={{
-                  ...card,
-                  alignItems: 'center',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  gap: '18px',
-                  padding: '20px 24px',
-                }}
-              >
-                {item.cover_image ? (
-                  <img
-                    src={item.cover_image}
-                    alt=""
-                    style={{
-                      borderRadius: '14px',
-                      flexShrink: 0,
-                      height: '60px',
-                      objectFit: 'cover',
-                      width: '60px',
-                    }}
-                  />
-                ) : (
-                  <div
-                    style={{
-                      background: 'linear-gradient(135deg, #10b98133, #10b98111)',
-                      border: '1.5px solid #10b98144',
-                      borderRadius: '14px',
-                      flexShrink: 0,
-                      height: '60px',
-                      width: '60px',
-                    }}
-                  />
-                )}
-                <div className="user-item-main" style={{ flex: 1, minWidth: 0 }}>
-                  <div className="user-item-title" style={{ alignItems: 'center', display: 'flex', flexWrap: 'wrap', fontSize: '15px', fontWeight: 700, gap: '8px', marginBottom: '4px' }}>
-                    <span>{item.title}</span>
-                    {item.ref_number && (
-                      <span style={{
-                        background: '#f1f5f9', borderRadius: '4px', color: '#475569',
-                        fontFamily: 'monospace', fontSize: '11px', fontWeight: 700, padding: '2px 6px',
-                      }}>{item.ref_number}</span>
-                    )}
-                  </div>
-                  <div style={{ color: '#64748b', fontSize: '13px' }}>
-                    {item.amount != null
-                      ? `${t('Your offer:')} HK$${Number(item.amount).toLocaleString()} · ${timeAgo(item.created_at, t)}`
-                      : `${t('Negotiating')} · ${timeAgo(item.created_at, t)}`
-                    }
-                  </div>
-                </div>
-                <div className="user-item-price" style={{ color: '#111827', fontSize: '16px', fontWeight: 700, minWidth: '90px', textAlign: 'right' }}>
-                  HK${Number(item.price).toLocaleString()}
-                </div>
-                <span
-                  className="user-item-badge"
-                  style={{
-                    background: item.offer_status === 'accepted' ? '#d1fae5' : item.offer_status === 'rejected' ? '#fef2f2' : '#ede9fe',
-                    borderRadius: '999px',
-                    color: item.offer_status === 'accepted' ? '#10b981' : item.offer_status === 'rejected' ? '#dc2626' : '#8b5cf6',
-                    fontSize: '12px',
-                    fontWeight: 700,
-                    minWidth: '64px',
-                    padding: '6px 14px',
-                    textAlign: 'center',
-                    textTransform: 'capitalize',
-                  }}
-                >
-                  {item.offer_status}
-                </span>
-              </div>
-            ))}
+            {(() => {
+              const buyerConvs = conversations.filter((c) => String(c.buyer_id) === String(user && user.id));
+              const rows = buyingItems.map((item) => ({
+                item, conv: buyerConvs.find((c) => String(c.listing_id) === String(item.listing_id || item.id)),
+              }));
+              buyerConvs.forEach((conv) => {
+                if (!rows.some((r) => String(r.item.listing_id || r.item.id) === String(conv.listing_id))) {
+                  rows.push({ item: { id: `conv-${conv.id}`, listing_id: conv.listing_id, title: conv.listing_title, price: conv.listing_price, cover_image: conv.listing_cover, listing_status: conv.listing_status, offer_status: conv.offer_status, amount: conv.offer_amount, created_at: conv.updated_at }, conv });
+                }
+              });
+              return rows.map(({ item, conv }) => (
+                <ConvRow key={item.id} title={item.title} cover={item.cover_image}
+                  sold={item.listing_status === 'sold'} conv={conv} fallbackDate={item.created_at}
+                  status={buyingStatusLine(item)}
+                  onClick={() => (conv ? history.push(`/chat/${conv.id}`) : goToBuyerChat(item.listing_id || item.id))}>
+                  <button type="button" className="conv-row-negotiate"
+                    onClick={(e) => { e.stopPropagation(); history.push(`/negotiate/${item.listing_id || item.id}`); }}>
+                    議價 / 出價
+                  </button>
+                </ConvRow>
+              ));
+            })()}
           </div>
         )}
 
