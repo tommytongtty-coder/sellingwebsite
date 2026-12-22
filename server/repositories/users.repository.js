@@ -105,7 +105,7 @@ export async function getUserOffers(userId) {
   const pool = await getDb();
   const [rows] = await pool.query(
     `SELECT o.id, o.amount, o.status AS offer_status, o.created_at, o.ref_number,
-            l.id AS listing_id, l.title, l.price,
+            l.id AS listing_id, l.title, l.price, l.status AS listing_status, l.product_id,
             (SELECT li.image_url FROM listing_images li
                WHERE li.listing_id = l.id AND li.is_cover = TRUE
                LIMIT 1) AS cover_image

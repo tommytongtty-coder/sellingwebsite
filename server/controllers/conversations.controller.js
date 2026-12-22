@@ -1,10 +1,22 @@
 import * as conversationsService from '../services/conversations.service';
 import { notify } from '../services/notifications.service';
 
+// Buyers must never see seller buy-in/settlement fields.
+function sanitize(conv, userId) {
+  if (!conv) return conv;
+  const out = { ...conv };
+  if (out.buyer_id === userId && out.seller_id !== userId) {
+    delete out.buyin_status; delete out.buyin_counter_price;
+    delete out.buyin_agreed_price; delete out.buyin_platform_fee;
+    delete out.buyin_seller_payout; delete out.seller_name;
+  }
+  return out;
+}
+
 export async function getConversations(req, res, next) {
   try {
     const conversations = await conversationsService.getConversations(req.auth.id);
-    res.json(conversations);
+    res.json(conversations.map((c) => sanitize(c, req.auth.id)));
   } catch (err) {
     next(err);
   }
@@ -19,7 +31,7 @@ export async function getConversation(req, res, next) {
     if (conversation.type !== 'admin_support' || (conversation.buyer_id !== req.auth.id && conversation.seller_id !== req.auth.id)) {
       return res.status(403).json({ error: 'Not a participant in this conversation' });
     }
-    res.json(conversation);
+    res.json(sanitize(conversation, req.auth.id));
   } catch (err) {
     next(err);
   }

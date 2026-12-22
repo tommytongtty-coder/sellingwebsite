@@ -20,6 +20,43 @@ export default ({markup, css}) => {
                 *, *::before, *::after{ animation-duration: 0.01ms !important; scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
               }
 
+
+              /* Selling/Buying conversation rows (Carousell-style) */
+              .conv-list{ display: grid; gap: 0; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+              .conv-row{
+                align-items: flex-start; background: #fff; border-bottom: 1px solid #e8edf3;
+                cursor: pointer; display: flex; gap: 14px; min-width: 0; padding: 18px 16px;
+              }
+              .conv-row:first-of-type{ border-radius: 16px 16px 0 0; }
+              .conv-row:last-of-type{ border-bottom: 0; border-radius: 0 0 16px 16px; }
+              .conv-row:hover{ background: #fafaff; }
+              .conv-row-ava{
+                align-items: center; background: linear-gradient(135deg,#8b5cf6,#ec4899);
+                border-radius: 50%; color: #fff; display: flex; flex-shrink: 0;
+                font-size: 20px; font-weight: 800; height: 52px; justify-content: center; width: 52px;
+              }
+              .conv-row-main{ flex: 1; min-width: 0; }
+              .conv-row-top{ align-items: baseline; display: flex; gap: 10px; justify-content: space-between; }
+              .conv-row-admin{ color: #475569; font-size: 14px; }
+              .conv-row-dot{ background: #e53935; border-radius: 50%; display: inline-block; height: 9px; margin-left: 6px; width: 9px; }
+              .conv-row-date{ color: #64748b; flex-shrink: 0; font-size: 13px; }
+              .conv-row-title{ color: #111827; font-size: 16px; font-weight: 800; margin: 2px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+              .conv-row-msg{ color: #475569; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+              .conv-row-status{ color: #334155; font-size: 13px; margin-top: 12px; }
+              .conv-row-status-label{ color: #0d9488; font-weight: 700; letter-spacing: .02em; }
+              .conv-row-thumb{ border-radius: 8px; flex-shrink: 0; height: 58px; overflow: hidden; position: relative; width: 58px; }
+              .conv-row-thumb img{ display: block; height: 100%; object-fit: cover; width: 100%; }
+              .conv-row-thumb-empty{ background: linear-gradient(135deg,#8b5cf633,#8b5cf611); display: block; height: 100%; width: 100%; }
+              .conv-row-sold{
+                background: #14532d; bottom: 0; color: #fff; font-size: 11px; font-weight: 700;
+                left: 0; letter-spacing: .06em; padding: 2px 0; position: absolute; right: 0; text-align: center;
+              }
+              .conv-row-negotiate{
+                background: #fff; border: 1px solid #8b5cf6; border-radius: 999px; color: #7c3aed;
+                cursor: pointer; font-weight: 700; margin-top: 10px; min-height: 44px; padding: 8px 16px;
+              }
+              .chat-status-line{ color: #64748b; font-size: 13px; font-weight: 700; padding: 10px 16px 0; }
+
               /* Admin chat room (Taobao-style three columns) */
               .admin-chat-shell{
                 display: grid; grid-template-columns: 290px minmax(0, 1fr) 270px;
@@ -212,6 +249,30 @@ export default ({markup, css}) => {
                 /* User chat page has no admin tabs, so the shell can be taller */
                 .user-chat-shell{ height: calc(100dvh - 215px); }
                 .user-chat-shell .admin-chat-info{ overscroll-behavior: contain; }
+                /* Mobile conversation thread is full-screen (Carousell-style):
+                   no site header/search/breadcrumb, chat fills the viewport.
+                   Back returns to Selling/Buying where the header is back. */
+                .chat-page[data-mobile-view="chat"] > header{ display: none; }
+                .chat-page[data-mobile-view="chat"] .breadcrumb{ display: none !important; }
+                .chat-page[data-mobile-view="chat"] .page-shell{
+                  max-width: none !important; padding: 0 !important;
+                }
+                .chat-page[data-mobile-view="chat"] .chat-page-card{
+                  border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+                }
+                .chat-page[data-mobile-view="chat"] .user-chat-shell{
+                  height: 100dvh; min-height: 0;
+                }
+                .chat-page[data-mobile-view="chat"] .admin-chat-head{
+                  padding-left: max(14px, env(safe-area-inset-left));
+                  padding-right: max(14px, env(safe-area-inset-right));
+                  padding-top: max(12px, env(safe-area-inset-top));
+                }
+                .chat-page[data-mobile-view="chat"] .message-composer{
+                  padding-bottom: max(16px, env(safe-area-inset-bottom)) !important;
+                  padding-left: max(14px, env(safe-area-inset-left)) !important;
+                  padding-right: max(14px, env(safe-area-inset-right)) !important;
+                }
               }
               @media (max-width: 640px){
                 /* Listings-first mobile home: compact hero, 2-column grid
@@ -541,7 +602,8 @@ export default ({markup, css}) => {
                 .listing-card{ padding: 6px !important; }
               }
               @media (max-width: 420px){
-                .nav-actions{ gap: 8px !important; }
+                .nav-actions{ gap: 8px !important; min-width: 0; }
+                .account-name{ max-width: 72px !important; }
                 .top-nav-search button{ padding-left: 16px !important; padding-right: 16px !important; }
                 .hero-title{ font-size: 27px !important; }
                 .page-shell{ padding-left: max(12px, env(safe-area-inset-left)) !important; padding-right: max(12px, env(safe-area-inset-right)) !important; }
