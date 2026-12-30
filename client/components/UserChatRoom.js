@@ -183,7 +183,7 @@ const UserChatRoom = ({ conversations, selected, messages, currentUserId, onSele
             {productCard(selected, true)}
             {(() => {
               const st = selected.listing_status === 'sold' ? 'Item sold'
-                : selected.buyin_status === 'countered' ? `Admin offered ${formatPrice(selected.buyin_counter_price)} · 等你接受`
+                : selected.buyin_status === 'countered' ? `Admin offered ${formatPrice(selected.buyin_counter_price)} · 等你接受${(() => { const raw = selected.buyin_offer_changes; const n = !raw ? 0 : typeof raw === 'object' ? Object.keys(raw).length : (() => { try { return Object.keys(JSON.parse(raw) || {}).length; } catch (e) { return 0; } })(); return n ? ' · Offer 資料有更改（接受後生效）' : ''; })()}`
                 : selected.buyin_status === 'accepted' ? `ACCEPTED · Settlement ${formatPrice(selected.buyin_seller_payout)}`
                 : selected.buyin_status === 'owned' ? `COMPLETED · You received ${formatPrice(selected.buyin_seller_payout)}`
                 : selected.offer_status ? `${String(selected.offer_status).toUpperCase()} · You offered ${formatPrice(selected.offer_amount)}`

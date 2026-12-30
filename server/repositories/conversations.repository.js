@@ -7,7 +7,7 @@ export async function findByUserId(userId) {
             l.title AS listing_title, l.price AS listing_price,
             l.status AS listing_status, l.product_id AS listing_product_id,
             l.buyin_status, l.buyin_counter_price, l.buyin_agreed_price,
-            l.buyin_platform_fee, l.buyin_seller_payout,
+            l.buyin_platform_fee, l.buyin_seller_payout, l.buyin_offer_changes,
             (SELECT o.status FROM offers o WHERE o.listing_id = l.id AND o.buyer_id = c.buyer_id ORDER BY o.created_at DESC LIMIT 1) AS offer_status,
             (SELECT o.amount FROM offers o WHERE o.listing_id = l.id AND o.buyer_id = c.buyer_id ORDER BY o.created_at DESC LIMIT 1) AS offer_amount,
             (SELECT li.image_url FROM listing_images li
@@ -28,7 +28,7 @@ export async function findByUserId(userId) {
        LEFT JOIN messages m ON m.id = (
          SELECT m2.id FROM messages m2
           WHERE m2.conversation_id = c.id
-          ORDER BY m2.created_at DESC LIMIT 1
+          ORDER BY m2.created_at DESC, m2.id DESC LIMIT 1
        )
       WHERE c.type = 'admin_support' AND (c.buyer_id = ? OR c.seller_id = ?)
       ORDER BY c.updated_at DESC`,
@@ -47,7 +47,7 @@ export async function findById(id) {
             l.condition AS listing_condition, l.location AS listing_location,
             l.description AS listing_description, l.quantity AS listing_quantity,
             l.buyin_status, l.buyin_counter_price, l.buyin_agreed_price,
-            l.buyin_platform_fee, l.buyin_seller_payout,
+            l.buyin_platform_fee, l.buyin_seller_payout, l.buyin_offer_changes,
             (SELECT o.status FROM offers o WHERE o.listing_id = l.id AND o.buyer_id = c.buyer_id ORDER BY o.created_at DESC LIMIT 1) AS offer_status,
             (SELECT o.amount FROM offers o WHERE o.listing_id = l.id AND o.buyer_id = c.buyer_id ORDER BY o.created_at DESC LIMIT 1) AS offer_amount,
             (SELECT li.image_url FROM listing_images li

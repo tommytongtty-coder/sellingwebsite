@@ -24,7 +24,7 @@ import { AdminOrderCard, normalizeOrders } from '../components/OrderCards';
 import AdminHeader from '../components/AdminHeader';
 import AdminLogin from '../components/AdminLogin';
 import StatusTag from '../components/StatusTag';
-import AdminChatRoom from '../components/AdminChatRoom';
+import AdminChatRoom, { parseOfferChanges } from '../components/AdminChatRoom';
 import { useAdminAuth } from '../adminAuth';
 import { useLanguage } from '../i18n';
 
@@ -102,6 +102,12 @@ const AdminPage = () => {
   const [offerActionLoading, setOfferActionLoading] = useState(false);
   const [threadOffer, setThreadOffer] = useState(null);
   const [selectedProduct, setSelectedProduct] = useState(null);
+  // Where the detail card was opened from, so X/Cancel/Save land back in
+  // that seller/buyer conversation instead of jumping to All Product.
+  const [detailReturn, setDetailReturn] = useState(null);
+  const [offerDraft, setOfferDraft] = useState(null);
+  const [offerBusy, setOfferBusy] = useState(false);
+  const [offerError, setOfferError] = useState('');
   const [activeAdminTab, setActiveAdminTab] = useState(() => {
     // Notification deep links: ?tab=Orders / Buyer Messages / ...
     if (typeof window === 'undefined') return 'All Product';
@@ -291,13 +297,28 @@ const AdminPage = () => {
 
   // originalStatus lets save tell an intentional moderation change apart from
   // a status the admin never touched
-  const openProductDetail = (item) => setSelectedProduct({ ...item, originalStatus: item.status });
+  const openProductDetail = (item, returnCtx) => {
+    setDetailReturn(returnCtx || null);
+    setSelectedProduct({ ...item, originalStatus: item.status });
+  };
 
-  const closeProductDetail = () => setSelectedProduct(null);
+  const restoreDetailReturn = () => {
+    if (!detailReturn) return;
+    setActiveAdminTab(detailReturn.tab);
+    setChatMobileView('chat');
+    loadConversations();
+    if (detailReturn.convId) openThreadById(detailReturn.convId, detailReturn.listingId);
+    setDetailReturn(null);
+  };
+
+  const closeProductDetail = () => {
+    setSelectedProduct(null);
+    restoreDetailReturn();
+  };
 
   useEffect(() => {
     if (!selectedProduct) return undefined;
-    const onKey = (e) => { if (e.key === 'Escape') setSelectedProduct(null); };
+    const onKey = (e) => { if (e.key === 'Escape') closeProductDetail(); };
     document.addEventListener('keydown', onKey);
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -305,7 +326,7 @@ const AdminPage = () => {
       document.removeEventListener('keydown', onKey);
       document.body.style.overflow = prevOverflow;
     };
-  }, [selectedProduct]);
+  }, [selectedProduct, detailReturn]);
 
   const handleProductDetailChange = (key, value) => {
     setSelectedProduct((product) => (product ? { ...product, [key]: value } : product));
@@ -317,7 +338,7 @@ const AdminPage = () => {
     if (!selectedProduct) return;
     setActionError('');
     action(selectedProduct)
-      .then(() => { setSelectedProduct(null); setLogs([]); loadListings(); })
+      .then(() => { setSelectedProduct(null); setLogs([]); loadListings(); restoreDetailReturn(); })
       .catch((err) => setActionError(err.message || 'Action failed'));
   };
 
@@ -355,8 +376,14 @@ const AdminPage = () => {
     return <AdminLogin onSignIn={signIn} />;
   }
 
+  const inChatThread =
+    (activeAdminTab === 'Seller Messages' || activeAdminTab === 'Buyer Messages') &&
+    chatMobileView === 'chat';
+
   return (
     <div
+      className="admin-page"
+      data-mobile-view={inChatThread ? 'chat' : 'list'}
       style={{
         background:
           'radial-gradient(circle at top left, rgba(139, 92, 246, 0.08), transparent 28%), #f6f7fb',
@@ -580,7 +607,7 @@ const AdminPage = () => {
                     <div className="admin-buyin-actions" style={{display:'flex',gap:'6px',flexWrap:'wrap',marginTop:'8px'}}>
                       {(!item.buyin_status || item.buyin_status==='none' || item.buyin_status==='countered' || item.buyin_status==='rejected') && item.status==='pending' && (
                         <>
-                          <input className="admin-buyin-input" type="number" inputMode="decimal" min="1" max={item.price} aria-label={`買入還價 ${item.title}`}
+                          <input className="admin-buyin-input" type="number" inputMode="decimal" min="0.01" step="any" aria-label={`買入還價 ${item.title}`}
                             value={buyinInputs[item.id] !== undefined ? buyinInputs[item.id] : (item.buyin_counter_price || '')} placeholder={`開價 HK$${Number(item.price).toLocaleString()}`}
                             onChange={(e)=>{const v=e.target.value;setBuyinInputs(prev=>({...prev,[item.id]:v}));}}
                             style={{border:'1px solid #cbd5e1',borderRadius:'999px',fontSize:'14px',minHeight:'44px',padding:'6px 12px',width:'132px'}} />
@@ -625,9 +652,35 @@ const AdminPage = () => {
             onCounter={handleAdminCounter}
             counterLoading={offerActionLoading}
             onEditProduct={(conv) => {
-              setActiveAdminTab('All Product');
-              const item = adminItems.find((i) => i.id === conv.listing_id);
-              if (item) openProductDetail(item);
+              const item = adminItems.find((i) => i.id === conv.listing_id) || {
+                id: conv.listing_id, title: conv.listing_title, price: conv.listing_price,
+                condition: conv.listing_condition, location: conv.listing_location,
+                gpu_model: conv.listing_gpu_model, brand: conv.listing_brand,
+                description: conv.listing_description, status: conv.listing_status,
+                product_id: conv.listing_product_id,
+                seller_name: conv.seller_name, buyer_name: conv.buyer_name,
+              };
+              openProductDetail(item, {
+                tab: activeAdminTab, convId: conv.id, listingId: conv.listing_id,
+              });
+            }}
+            onChangeOffer={(conv) => {
+              const item = adminItems.find((i) => i.id === conv.listing_id) || {};
+              const proposed = parseOfferChanges(conv.buyin_offer_changes);
+              const base = {
+                title: conv.listing_title || '', price: conv.listing_price || '',
+                condition: conv.listing_condition || 'used',
+                location: conv.listing_location || '',
+                gpu_model: conv.listing_gpu_model || '', brand: conv.listing_brand || '',
+                description: conv.listing_description || '',
+              };
+              setOfferError('');
+              setOfferDraft({
+                convId: conv.id, listingId: conv.listing_id,
+                productId: conv.listing_product_id,
+                amount: conv.buyin_counter_price || item.buyin_counter_price || conv.buyin_ask_price || conv.listing_price || '',
+                fields: { ...base, ...proposed },
+              });
             }}
           />
         )}
@@ -930,6 +983,110 @@ const AdminPage = () => {
               }}
             >
               {t('Save Changes')}
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
+    {offerDraft && (
+      <div
+        className="admin-modal-overlay"
+        role="presentation"
+        onClick={() => !offerBusy && setOfferDraft(null)}
+        style={{
+          alignItems: 'center', background: 'rgba(15, 23, 42, 0.55)', bottom: 0,
+          display: 'flex', justifyContent: 'center', left: 0, padding: '20px',
+          position: 'fixed', right: 0, top: 0, zIndex: 100,
+        }}
+      >
+        <div
+          className="admin-modal-dialog"
+          role="dialog"
+          aria-modal="true"
+          aria-label="更改 Offer"
+          onClick={(e) => e.stopPropagation()}
+          style={{
+            background: '#ffffff', borderRadius: '22px',
+            boxShadow: '0 30px 80px rgba(15, 23, 42, 0.28)', maxHeight: '88vh',
+            maxWidth: '620px', overflowY: 'auto', width: '100%',
+          }}
+        >
+          <div style={{ alignItems: 'flex-start', borderBottom: '1px solid #eef2f7', display: 'flex', gap: '16px', justifyContent: 'space-between', padding: '24px 26px' }}>
+            <div>
+              <h2 style={{ color: '#111827', fontSize: '22px', margin: '0 0 6px' }}>更改 Offer{offerDraft.productId ? ` · ${offerDraft.productId}` : ''}</h2>
+              <div style={{ color: '#64748b', fontSize: '14px', lineHeight: 1.6 }}>
+                改咗邊個位會喺對話話俾賣家知。更改只適用於呢個對話嘅 Offer，賣家接受後先寫入真正商品資料。
+              </div>
+            </div>
+            <button type="button" aria-label="關閉更改 Offer" onClick={() => !offerBusy && setOfferDraft(null)}
+              style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '999px', color: '#475569', cursor: 'pointer', flexShrink: 0, fontSize: '18px', height: '36px', lineHeight: 1, width: '36px' }}>
+              x
+            </button>
+          </div>
+          <div style={{ display: 'grid', gap: '14px', padding: '24px 26px' }}>
+            {offerError && (
+              <div role="alert" style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '12px', color: '#b91c1c', fontSize: '14px', fontWeight: 600, padding: '12px 14px' }}>{offerError}</div>
+            )}
+            <label style={{ display: 'grid', gap: '7px' }}>
+              <span style={{ color: '#475569', fontSize: '13px', fontWeight: 700 }}>買入還價（HK$，唔可以係零或者負數）</span>
+              <input type="number" inputMode="decimal" min="0.01" step="any" value={offerDraft.amount}
+                onChange={(e) => setOfferDraft({ ...offerDraft, amount: e.target.value })}
+                style={fieldInputStyle} />
+            </label>
+            {[
+              ['title', '商品名稱', 'text'], ['price', '價格', 'decimal'],
+              ['location', '地點', 'text'], ['gpu_model', '顯示卡型號', 'text'],
+              ['brand', '品牌', 'text'],
+            ].map(([key, label, mode]) => (
+              <label key={key} style={{ display: 'grid', gap: '7px' }}>
+                <span style={{ color: '#475569', fontSize: '13px', fontWeight: 700 }}>{label}</span>
+                <input type="text" inputMode={mode === 'decimal' ? 'decimal' : undefined}
+                  value={offerDraft.fields[key] || ''}
+                  onChange={(e) => setOfferDraft({ ...offerDraft, fields: { ...offerDraft.fields, [key]: e.target.value } })}
+                  style={fieldInputStyle} />
+              </label>
+            ))}
+            <label style={{ display: 'grid', gap: '7px' }}>
+              <span style={{ color: '#475569', fontSize: '13px', fontWeight: 700 }}>狀況</span>
+              <select value={offerDraft.fields.condition || 'used'}
+                onChange={(e) => setOfferDraft({ ...offerDraft, fields: { ...offerDraft.fields, condition: e.target.value } })}
+                style={fieldInputStyle}>
+                <option value="new">全新</option>
+                <option value="like_new">近全新</option>
+                <option value="used">二手</option>
+                <option value="open_box">開盒</option>
+              </select>
+            </label>
+            <label style={{ display: 'grid', gap: '7px' }}>
+              <span style={{ color: '#475569', fontSize: '13px', fontWeight: 700 }}>描述</span>
+              <textarea rows={3} value={offerDraft.fields.description || ''}
+                onChange={(e) => setOfferDraft({ ...offerDraft, fields: { ...offerDraft.fields, description: e.target.value } })}
+                style={fieldInputStyle} />
+            </label>
+          </div>
+          <div style={{ borderTop: '1px solid #eef2f7', display: 'flex', gap: '12px', justifyContent: 'flex-end', padding: '18px 26px' }}>
+            <button type="button" disabled={offerBusy} onClick={() => setOfferDraft(null)}
+              style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '999px', color: '#475569', cursor: 'pointer', fontSize: '14px', fontWeight: 700, minHeight: '44px', padding: '11px 18px' }}>
+              取消
+            </button>
+            <button type="button" disabled={offerBusy || !(Number(offerDraft.amount) > 0)}
+              onClick={() => {
+                const amount = Number(offerDraft.amount);
+                if (!(amount > 0)) { setOfferError('還價唔可以係零或者負數'); return; }
+                setOfferBusy(true); setOfferError('');
+                adminCounterBuyin(offerDraft.listingId, amount, offerDraft.fields)
+                  .then(() => {
+                    const convId = offerDraft.convId;
+                    const listingId = offerDraft.listingId;
+                    setOfferDraft(null);
+                    loadListings(); loadConversations();
+                    if (convId) openThreadById(convId, listingId);
+                  })
+                  .catch((err) => setOfferError(err.message || '更改 Offer 失敗'))
+                  .finally(() => setOfferBusy(false));
+              }}
+              style={{ background: '#7c3aed', border: '1px solid #7c3aed', borderRadius: '999px', color: '#ffffff', cursor: 'pointer', fontSize: '14px', fontWeight: 700, minHeight: '44px', opacity: offerBusy ? 0.6 : 1, padding: '11px 18px' }}>
+              送出 Offer 更改
             </button>
           </div>
         </div>

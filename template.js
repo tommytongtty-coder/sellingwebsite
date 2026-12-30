@@ -105,7 +105,8 @@ export default ({markup, css}) => {
               }
               .admin-chat-head-main{ flex: 1; min-width: 0; }
               .admin-chat-head-name{ align-items: center; display: flex; font-size: 16px; font-weight: 700; gap: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-              .admin-chat-support{ background: #ede9fe; border-radius: 999px; color: #7c3aed; font-size: 11px; font-weight: 700; padding: 2px 8px; }
+              .admin-chat-head-name-text{ min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+              .admin-chat-support{ background: #ede9fe; border-radius: 999px; color: #7c3aed; flex-shrink: 0; font-size: 11px; font-weight: 700; padding: 2px 8px; }
               .admin-chat-head-sub{ color: #94a3b8; font-size: 12px; margin-top: 2px; }
               .admin-chat-info-btn{
                 background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 999px; color: #7c3aed;
@@ -269,6 +270,30 @@ export default ({markup, css}) => {
                   padding-top: max(12px, env(safe-area-inset-top));
                 }
                 .chat-page[data-mobile-view="chat"] .message-composer{
+                  padding-bottom: max(16px, env(safe-area-inset-bottom)) !important;
+                  padding-left: max(14px, env(safe-area-inset-left)) !important;
+                  padding-right: max(14px, env(safe-area-inset-right)) !important;
+                }
+                /* Admin mobile thread is full-screen too: no admin header,
+                   tabs or page title, chat fills the viewport. Back returns
+                   to the list where header/tabs reappear. Desktop untouched. */
+                .admin-page[data-mobile-view="chat"] > .admin-header{ display: none; }
+                .admin-page[data-mobile-view="chat"] .admin-page-head{ display: none !important; }
+                .admin-page[data-mobile-view="chat"] .admin-shell{
+                  max-width: none !important; padding: 0 !important;
+                }
+                .admin-page[data-mobile-view="chat"] .admin-section{
+                  border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+                }
+                .admin-page[data-mobile-view="chat"] .admin-chat-shell{
+                  height: 100dvh; min-height: 0;
+                }
+                .admin-page[data-mobile-view="chat"] .admin-chat-head{
+                  padding-left: max(14px, env(safe-area-inset-left));
+                  padding-right: max(14px, env(safe-area-inset-right));
+                  padding-top: max(12px, env(safe-area-inset-top));
+                }
+                .admin-page[data-mobile-view="chat"] .message-composer{
                   padding-bottom: max(16px, env(safe-area-inset-bottom)) !important;
                   padding-left: max(14px, env(safe-area-inset-left)) !important;
                   padding-right: max(14px, env(safe-area-inset-right)) !important;
@@ -581,6 +606,30 @@ export default ({markup, css}) => {
                 .admin-conv-row{ min-height: 64px; }
                 .admin-table td{ font-size: 14px; }
                 .status-tag{ font-size: 12px !important; padding: 5px 10px !important; }
+              }
+              @media (max-width: 640px){
+                /* Admin header: brand / actions / tabs each get their own row.
+                   One row cannot fit brand + ADMIN badge + language + bell +
+                   log out + exit on a phone; they used to overlap. */
+                .admin-header-row{
+                  grid-template-areas: "brand brand" "actions actions" "tabs tabs" !important;
+                  grid-template-columns: minmax(0, 1fr) !important;
+                }
+                .admin-brand{ flex-wrap: nowrap; min-width: 0; }
+                .admin-brand-name{ white-space: nowrap; }
+                .admin-badge{ flex-shrink: 0; white-space: nowrap; }
+                .admin-header-row .admin-actions{
+                  flex-wrap: nowrap !important; gap: 8px !important;
+                  justify-content: space-between !important; width: 100% !important;
+                }
+                .admin-actions > *{ flex-shrink: 0; }
+                .admin-actions .language-menu button{ min-height: 44px; min-width: 44px; justify-content: center; }
+                .admin-logout-pill{ min-height: 44px; padding: 0 !important; }
+                .admin-logout-pill button{ min-height: 44px; padding: 6px 14px !important; }
+                .admin-exit-link{
+                  align-items: center; display: inline-flex !important;
+                  min-height: 44px; padding: 9px 12px !important; white-space: nowrap;
+                }
               }
               .notification-dropdown button{ white-space: normal !important; }
               /* Notification items are <button>s inside .nav-actions, whose

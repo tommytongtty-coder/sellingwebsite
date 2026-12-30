@@ -58,6 +58,7 @@ const SCHEMA_FILES = [
   { path: path.join(DB_ROOT, 'migrations', '007_admin_buyin.sql'),        label: 'Migration: Point 3 admin buy-in columns' },
   { path: path.join(DB_ROOT, 'migrations', '008_orders.sql'),             label: 'Migration: Point 2 orders table' },
   { path: path.join(DB_ROOT, 'migrations', '009_notifications.sql'),      label: 'Migration: Point 4 notifications table' },
+  { path: path.join(DB_ROOT, 'migrations', '010_buyin_offer_changes.sql'), label: 'Migration: buy-in offer proposed changes' },
 ];
 
 const SEED_FILES = [

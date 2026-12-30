@@ -84,6 +84,7 @@ const CRITICAL_COLUMNS = [
   { table: 'orders',        column: 'sf_tracking_number', note: 'Added by 008_orders.sql — SF Express tracking' },
   { table: 'notifications', column: 'user_id',          note: 'Added by 009_notifications.sql — recipient' },
   { table: 'notifications', column: 'is_read',          note: 'Added by 009_notifications.sql — unread bell count' },
+  { table: 'listings',      column: 'buyin_offer_changes', note: 'Added by 010_buyin_offer_changes.sql — proposed offer changes JSON' },
 ];
 
 // ── Helpers ──────────────────────────────────────────────────

@@ -50,10 +50,11 @@ const AdminHeader = ({ tabs, activeTab, onTabChange, search, onSearchChange, sho
             >
               M
             </div>
-            <div style={{ fontSize: '22px', fontWeight: 700, lineHeight: 1 }}>
+            <div className="admin-brand-name" style={{ fontSize: '22px', fontWeight: 700, lineHeight: 1 }}>
               {t('Market')}
             </div>
             <span
+              className="admin-badge"
               style={{
                 background: '#e11d48',
                 borderRadius: '6px',
@@ -103,7 +104,7 @@ const AdminHeader = ({ tabs, activeTab, onTabChange, search, onSearchChange, sho
             <LanguageMenu />
             {admin && <NotificationBell admin />}
             {admin && (
-              <div style={{ ...pillButton, cursor: 'default', padding: '5px 6px 5px 14px' }}>
+              <div className="admin-logout-pill" style={{ ...pillButton, cursor: 'default', padding: '5px 6px 5px 14px' }}>
                 <span className="admin-username">{admin.username}</span>
                 <button
                   type="button"
@@ -125,6 +126,7 @@ const AdminHeader = ({ tabs, activeTab, onTabChange, search, onSearchChange, sho
               </div>
             )}
             <Link
+              className="admin-exit-link"
               to="/"
               style={{
                 border: '1px solid rgba(255, 255, 255, 0.18)',

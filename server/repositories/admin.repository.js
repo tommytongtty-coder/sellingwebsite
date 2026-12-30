@@ -165,6 +165,9 @@ export async function getConversations() {
             l.condition AS listing_condition,
             l.location AS listing_location,
             l.description AS listing_description,
+            l.product_id AS listing_product_id,
+            l.buyin_status, l.buyin_ask_price, l.buyin_counter_price,
+            l.buyin_offer_changes,
             (SELECT li.image_url FROM listing_images li
                WHERE li.listing_id = l.id AND li.is_cover = TRUE
                LIMIT 1) AS listing_cover,
@@ -180,7 +183,7 @@ export async function getConversations() {
        LEFT JOIN messages m ON m.id = (
          SELECT m2.id FROM messages m2
           WHERE m2.conversation_id = cv.id
-          ORDER BY m2.created_at DESC LIMIT 1
+          ORDER BY m2.created_at DESC, m2.id DESC LIMIT 1
        )
       ORDER BY cv.updated_at DESC`
   );

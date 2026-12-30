@@ -33,7 +33,7 @@ export async function getById(req, res, next) {
     if (!isAdmin && !isOwner) {
       const { seller_id, seller_name, seller_avatar, seller_rating,
         buyin_status, buyin_ask_price, buyin_counter_price, buyin_agreed_price,
-        buyin_platform_fee, buyin_seller_payout, buyin_received_at, buyin_paid_at,
+        buyin_platform_fee, buyin_seller_payout, buyin_received_at, buyin_paid_at, buyin_offer_changes,
         ...publicListing } = listing;
       return res.json({ ...publicListing, seller_name: 'Shop Admin' });
     }

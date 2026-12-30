@@ -28,6 +28,18 @@ function formatListTime(dateStr) {
   return d.toLocaleDateString('en-HK', { day: 'numeric', month: 'short' });
 }
 
+export function parseOfferChanges(raw) {
+  if (!raw) return {};
+  if (typeof raw === 'object') return raw;
+  try { return JSON.parse(raw) || {}; } catch (e) { return {}; }
+}
+const OFFER_LABELS = { title: '商品名稱', price: '價格', condition: '狀況', location: '地點', gpu_model: '顯示卡型號', brand: '品牌', description: '描述' };
+export function offerChangeLines(conv) {
+  const changes = parseOfferChanges(conv && conv.buyin_offer_changes);
+  return Object.keys(changes).map((k) =>
+    `${OFFER_LABELS[k] || k} → ${k === 'price' ? formatPrice(changes[k]) : changes[k]}`);
+}
+
 const avatarColors = ['#8b5cf6', '#ec4899', '#06b6d4', '#f59e0b', '#10b981', '#ef4444'];
 
 function Avatar({ name, size = 44 }) {
@@ -68,6 +80,7 @@ const AdminChatRoom = ({
   onCounter,
   counterLoading,
   onEditProduct,
+  onChangeOffer,
 }) => {
   const { t } = useLanguage();
   const [chatSearch, setChatSearch] = useState('');
@@ -185,7 +198,7 @@ const AdminChatRoom = ({
               <Avatar name={nameOf(selected)} size={38} />
               <div className="admin-chat-head-main">
                 <div className="admin-chat-head-name">
-                  {nameOf(selected)}
+                  <span className="admin-chat-head-name-text">{nameOf(selected)}</span>
                   {selected.type === 'admin_support' && (
                     <span className="admin-chat-support">{t('Support')}</span>
                   )}
@@ -204,18 +217,39 @@ const AdminChatRoom = ({
               </button>
             </div>
 
-            <a className="admin-chat-product" href={`/listing/${selected.listing_id}`}>
-              {selected.listing_cover ? (
-                <img src={selected.listing_cover} alt="" />
-              ) : (
-                <span className="admin-chat-product-thumb" aria-hidden="true" />
-              )}
-              <span className="admin-chat-product-main">
-                <span className="admin-chat-product-title">{selected.listing_title}{selected.listing_product_id ? <span style={{ background: '#ede9fe', borderRadius: '6px', color: '#7c3aed', fontSize: '11px', fontWeight: 700, letterSpacing: '0.03em', marginLeft: '8px', padding: '3px 7px', verticalAlign: 'middle' }}>{selected.listing_product_id}</span> : null}</span>
-                <span className="admin-chat-product-price">{formatPrice(selected.listing_price)}</span>
-              </span>
+            <div className="admin-chat-product">
+              <a href={`/listing/${selected.listing_id}`} style={{ alignItems: 'center', color: 'inherit', display: 'flex', flex: 1, gap: '12px', minWidth: 0, textDecoration: 'none' }}>
+                {selected.listing_cover ? (
+                  <img src={selected.listing_cover} alt="" />
+                ) : (
+                  <span className="admin-chat-product-thumb" aria-hidden="true" />
+                )}
+                <span className="admin-chat-product-main">
+                  <span className="admin-chat-product-title">{selected.listing_title}{selected.listing_product_id ? <span style={{ background: '#ede9fe', borderRadius: '6px', color: '#7c3aed', fontSize: '11px', fontWeight: 700, letterSpacing: '0.03em', marginLeft: '8px', padding: '3px 7px', verticalAlign: 'middle' }}>{selected.listing_product_id}</span> : null}</span>
+                  <span className="admin-chat-product-price">{formatPrice(selected.listing_price)}</span>
+                </span>
+              </a>
               <StatusTag status={selected.listing_status} size="sm" />
-            </a>
+              {isSeller && onChangeOffer && (
+                <button
+                  type="button"
+                  className="admin-change-offer-btn"
+                  onClick={() => onChangeOffer(selected)}
+                  style={{
+                    background: '#7c3aed', border: 0, borderRadius: '999px', color: '#fff',
+                    cursor: 'pointer', flexShrink: 0, fontFamily: 'inherit', fontSize: '13px',
+                    fontWeight: 700, minHeight: '44px', padding: '8px 14px', whiteSpace: 'nowrap',
+                  }}
+                >
+                  更改 Offer
+                </button>
+              )}
+            </div>
+            {isSeller && offerChangeLines(selected).length > 0 && (
+              <div className="chat-status-line" style={{ lineHeight: 1.6 }}>
+                Offer 更改（賣家接受後生效）：{offerChangeLines(selected).join('；')}
+              </div>
+            )}
 
             <MessageThread
               messages={threadMessages}
@@ -339,6 +373,15 @@ const AdminChatRoom = ({
                   </div>
                 )}
               </div>
+            )}
+            {!isSeller && (
+              <button
+                type="button"
+                className="admin-chat-edit-btn"
+                onClick={() => onEditProduct(selected)}
+              >
+                {t('Edit Product')}
+              </button>
             )}
           </>
         )}

@@ -8,7 +8,7 @@ function sanitize(conv, userId) {
   if (out.buyer_id === userId && out.seller_id !== userId) {
     delete out.buyin_status; delete out.buyin_counter_price;
     delete out.buyin_agreed_price; delete out.buyin_platform_fee;
-    delete out.buyin_seller_payout; delete out.seller_name;
+    delete out.buyin_seller_payout; delete out.buyin_offer_changes; delete out.seller_name;
   }
   return out;
 }

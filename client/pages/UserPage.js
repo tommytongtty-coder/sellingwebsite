@@ -55,9 +55,15 @@ function formatChatDate(dateStr) {
   return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
 }
 function money(n) { return `HK$${Number(n || 0).toLocaleString()}`; }
+function hasOfferChanges(item) {
+  const raw = item && item.buyin_offer_changes;
+  if (!raw) return false;
+  if (typeof raw === 'object') return Object.keys(raw).length > 0;
+  try { return Object.keys(JSON.parse(raw) || {}).length > 0; } catch (e) { return false; }
+}
 function sellingStatusLine(item) {
   const bs = item.buyin_status;
-  if (bs === 'countered') return { label: 'Admin offered', text: money(item.buyin_counter_price) };
+  if (bs === 'countered') return { label: 'Admin offered', text: money(item.buyin_counter_price) + (hasOfferChanges(item) ? ' · Offer 資料有更改，入對話睇' : '') };
   if (bs === 'accepted') return { label: 'ACCEPTED', text: `Settlement ${money(item.buyin_seller_payout)} · 等交貨俾店舖` };
   if (bs === 'received') return { label: 'RECEIVED', text: `Settlement ${money(item.buyin_seller_payout)} · 等店舖付款` };
   if (bs === 'owned') return { label: 'COMPLETED', text: `You received ${money(item.buyin_seller_payout)}` };
