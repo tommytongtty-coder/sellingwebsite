@@ -6,7 +6,7 @@ import { useAuth } from '../auth';
 import { LanguageMenu, AccountMenu } from './headerMenus';
 import NotificationBell from './NotificationBell';
 
-const SiteHeader = () => {
+const SiteHeader = ({ compact = false, searchValue, onSearchChange }) => {
   const { t } = useLanguage();
   const { user } = useAuth();
 
@@ -25,10 +25,10 @@ const SiteHeader = () => {
           alignItems: 'center',
           display: 'flex',
           flexWrap: 'wrap',
-          gap: '14px 18px',
-          minHeight: '76px',
-          paddingBottom: '16px',
-          paddingTop: '16px',
+          gap: compact ? '8px 14px' : '14px 18px',
+          minHeight: compact ? '56px' : '76px',
+          paddingBottom: compact ? '8px' : '16px',
+          paddingTop: compact ? '8px' : '16px',
         }}
       >
         <Link
@@ -49,25 +49,25 @@ const SiteHeader = () => {
             style={{
               alignItems: 'center',
               background: 'linear-gradient(135deg, #8b5cf6, #ec4899)',
-              borderRadius: '14px',
+              borderRadius: compact ? '10px' : '14px',
               display: 'flex',
               flexShrink: 0,
-              fontSize: '18px',
+              fontSize: compact ? '15px' : '18px',
               fontWeight: 700,
-              height: '42px',
+              height: compact ? '34px' : '42px',
               justifyContent: 'center',
-              width: '42px',
+              width: compact ? '34px' : '42px',
             }}
           >
             M
           </div>
           <div style={{ minWidth: 0 }}>
-            <div className="top-nav-title" style={{ fontSize: '22px', fontWeight: 700, lineHeight: 1, whiteSpace: 'nowrap' }}>
+            <div className="top-nav-title" style={{ fontSize: compact ? '19px' : '22px', fontWeight: 700, lineHeight: 1, whiteSpace: 'nowrap' }}>
               {t('Market')}
             </div>
-            <div className="top-nav-tagline" style={{ color: '#94a3b8', fontSize: '11px', marginTop: '4px', whiteSpace: 'nowrap' }}>
+            {!compact && (<div className="top-nav-tagline" style={{ color: '#94a3b8', fontSize: '11px', marginTop: '4px', whiteSpace: 'nowrap' }}>
               {t('buy. sell. upgrade.')}
-            </div>
+            </div>)}
           </div>
         </Link>
 
@@ -85,6 +85,8 @@ const SiteHeader = () => {
           }}
         >
           <input
+            value={searchValue || ''}
+            onChange={onSearchChange ? (e) => onSearchChange(e.target.value) : undefined}
             placeholder={t('Search GPUs or parts')}
             style={{
               background: 'transparent',
@@ -94,7 +96,7 @@ const SiteHeader = () => {
               fontSize: '15px',
               minWidth: 0,
               outline: 'none',
-              padding: '14px 18px',
+              padding: compact ? '9px 16px' : '14px 18px',
             }}
           />
           <button
@@ -109,7 +111,7 @@ const SiteHeader = () => {
               fontSize: '14px',
               fontWeight: 700,
               margin: '6px',
-              padding: '10px 22px',
+              padding: compact ? '7px 18px' : '10px 22px',
               whiteSpace: 'nowrap',
             }}
           >

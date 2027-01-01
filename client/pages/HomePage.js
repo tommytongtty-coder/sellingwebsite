@@ -30,20 +30,26 @@ const INITIAL_FILTERS = {
   area: 'All Areas',
 };
 
+const POPULAR_MODELS = ['RTX 4070', 'RTX 4060', 'RTX 3080', 'RTX 3060', 'RX 7900 XT', 'RX 7800 XT'];
+
 const trustFeatures = [
   {
+    icon: 'M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z',
     title: 'Chat with Shop Admin',
     text: 'Chat directly with Shop Admin to ask about a product before you buy.',
   },
   {
+    icon: 'M12 2H2v10l9.3 9.3a1 1 0 0 0 1.4 0l8.6-8.6a1 1 0 0 0 0-1.4L12 2zM7 7h.01',
     title: 'Make an offer',
     text: 'Negotiate the price with Shop Admin before confirming the deal.',
   },
   {
+    icon: 'M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0zM12 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
     title: 'Meet in person',
     text: 'Support local Hong Kong meet-ups for quick handoff around MTR areas.',
   },
   {
+    icon: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10zM9 12l2 2 4-4',
     title: 'Buyer Protection',
     text: 'Show protected listings with payment support and a refund path when eligible.',
   },
@@ -138,6 +144,7 @@ const HomePage = () => {
     if (window.matchMedia('(max-width: 900px)').matches) setShowFilters(false);
   }, []);
   const [filters, setFilters] = useState({ ...INITIAL_FILTERS });
+  const [searchQuery, setSearchQuery] = useState('');
   const [favorites, setFavorites] = useState({});      // { [id]: true }
   const [toast, setToast] = useState({ msg: '', visible: false });
 
@@ -192,6 +199,35 @@ const HomePage = () => {
 
   const availableModels = GPU_MODELS[filters.brand === 'All' ? '' : filters.brand] || GPU_MODELS[''];
 
+  const visibleItems = featuredItems.filter((item) => {
+    const q = searchQuery.trim().toLowerCase();
+    if (q) {
+      const haystack = [item.title, item.gpu_model, item.brand, item.manufacturer, item.product_id, item.description]
+        .filter(Boolean).join(' ').toLowerCase();
+      if (!haystack.includes(q)) return false;
+    }
+    const price = Number(item.price);
+    if (filters.priceMin !== '' && price < Number(filters.priceMin)) return false;
+    if (filters.priceMax !== '' && price > Number(filters.priceMax)) return false;
+    if (filters.brand !== 'All') {
+      const brandText = [item.brand, item.manufacturer, item.title].filter(Boolean).join(' ');
+      if (!brandText.toLowerCase().includes(filters.brand.toLowerCase())) return false;
+    }
+    if (filters.model !== 'All Models') {
+      const series = filters.model.replace(' Series', '');
+      const modelText = [item.gpu_model, item.title].filter(Boolean).join(' ');
+      if (!modelText.toLowerCase().includes(series.toLowerCase())) return false;
+    }
+    if (filters.condition !== 'All' && formatCondition(item.condition) !== filters.condition) return false;
+    if (filters.dealType !== 'All') {
+      if (filters.dealType === 'Meet-up' && !item.allow_meetup) return false;
+      if (filters.dealType === 'Delivery' && !item.allow_delivery) return false;
+      if (filters.dealType === 'Buyer Protection' && !item.buyer_protection) return false;
+    }
+    if (filters.area !== 'All Areas' && item.location !== filters.area) return false;
+    return true;
+  });
+
   return (
     <div
       style={{
@@ -202,10 +238,10 @@ const HomePage = () => {
         minHeight: '100vh',
       }}
     >
-    <SiteHeader />
+    <SiteHeader compact searchValue={searchQuery} onSearchChange={setSearchQuery} />
 
-    <div className="page-shell" style={{ ...shell, paddingTop: '28px', paddingBottom: '34px' }}>
-      <div className="breadcrumb" style={{ color: '#7c3aed', fontSize: '13px', fontWeight: 700, marginBottom: '12px' }}>
+    <div className="page-shell" style={{ ...shell, paddingTop: '14px', paddingBottom: '34px' }}>
+      <div className="breadcrumb" style={{ color: '#7c3aed', fontSize: '12px', fontWeight: 700, marginBottom: '6px' }}>
         {t('Listings')} / {t('PC Parts')} / {t('Graphics Cards')}
       </div>
 
@@ -215,8 +251,8 @@ const HomePage = () => {
           ...card,
           background:
             'linear-gradient(135deg, rgba(255,255,255,0.98), rgba(245,243,255,0.98))',
-          marginBottom: '22px',
-          padding: '28px',
+          marginBottom: '12px',
+          padding: '16px 20px',
         }}
       >
         <div
@@ -224,20 +260,20 @@ const HomePage = () => {
           style={{
             alignItems: 'end',
             display: 'grid',
-            gap: '24px',
+            gap: '16px',
             gridTemplateColumns: 'minmax(0, 1fr) auto',
           }}
         >
           <div>
-            <h1 className="hero-title" style={{ fontSize: '42px', lineHeight: 1.05, margin: '0 0 10px' }}>
+            <h1 className="hero-title" style={{ fontSize: '28px', lineHeight: 1.1, margin: '0 0 6px' }}>
               {t('Hong Kong Graphics Cards')}
             </h1>
             <p
               className="hero-desc"
               style={{
                 color: '#64748b',
-                fontSize: '16px',
-                lineHeight: 1.7,
+                fontSize: '14px',
+                lineHeight: 1.5,
                 margin: 0,
                 maxWidth: '720px',
               }}
@@ -250,11 +286,11 @@ const HomePage = () => {
             <div
               style={{
                 ...card,
-                padding: '16px 18px',
+                padding: '8px 14px',
                 textAlign: 'center',
               }}
             >
-              <div style={{ fontSize: '28px', fontWeight: 700 }}>1.2k+</div>
+              <div style={{ fontSize: '20px', fontWeight: 700 }}>1.2k+</div>
               <div style={{ color: '#64748b', fontSize: '12px', marginTop: '3px' }}>
                 {t('Active listings')}
               </div>
@@ -262,11 +298,11 @@ const HomePage = () => {
             <div
               style={{
                 ...card,
-                padding: '16px 18px',
+                padding: '8px 14px',
                 textAlign: 'center',
               }}
             >
-              <div style={{ fontSize: '28px', fontWeight: 700 }}>4.8★</div>
+              <div style={{ fontSize: '20px', fontWeight: 700 }}>4.8★</div>
               <div style={{ color: '#64748b', fontSize: '12px', marginTop: '3px' }}>
                 {t('Shop rating')}
               </div>
@@ -279,8 +315,8 @@ const HomePage = () => {
           style={{
             display: 'flex',
             flexWrap: 'wrap',
-            gap: '10px',
-            marginTop: '20px',
+            gap: '8px',
+            marginTop: '12px',
           }}
         >
           {categories.map((item, index) => (
@@ -293,7 +329,7 @@ const HomePage = () => {
                 color: index === 0 ? '#fff' : '#475569',
                 fontSize: '13px',
                 fontWeight: 700,
-                padding: '9px 14px',
+                padding: '6px 12px',
               }}
             >
               {t(item.name)}
@@ -303,44 +339,108 @@ const HomePage = () => {
       </section>
 
       <section
-        className="feature-grid"
+        className="feature-strip"
+        aria-label={t('Buyer Protection')}
         style={{
-          display: 'grid',
-          gap: '14px',
-          gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
-          marginBottom: '22px',
+          ...card,
+          alignItems: 'center',
+          display: 'flex',
+          gap: '8px',
+          justifyContent: 'space-between',
+          marginBottom: '12px',
+          padding: '10px 16px',
         }}
       >
         {trustFeatures.map((feature, index) => (
           <div
             key={feature.title}
-            style={{
-              ...card,
-              padding: '18px 18px 20px',
-            }}
+            className="feature-strip-item"
+            title={t(feature.text)}
+            style={{ alignItems: 'center', display: 'flex', gap: '8px', minWidth: 0 }}
           >
-            <div
+            <span
               style={{
                 alignItems: 'center',
                 background: index === 3 ? '#f3e8ff' : '#f8fafc',
-                borderRadius: '12px',
+                borderRadius: '999px',
                 color: index === 3 ? '#7c3aed' : '#334155',
                 display: 'inline-flex',
-                fontSize: '12px',
-                fontWeight: 700,
-                marginBottom: '12px',
-                padding: '7px 10px',
-                textTransform: 'uppercase',
+                flexShrink: 0,
+                height: '32px',
+                justifyContent: 'center',
+                width: '32px',
               }}
             >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d={feature.icon} />
+              </svg>
+            </span>
+            <span className="feature-strip-label" style={{ color: '#334155', fontSize: '13px', fontWeight: 700, lineHeight: 1.3 }}>
               {t(feature.title)}
-            </div>
-            <div style={{ color: '#64748b', fontSize: '14px', lineHeight: 1.7 }}>
-              {t(feature.text)}
-            </div>
+            </span>
           </div>
         ))}
       </section>
+
+      <div
+        className="popular-models"
+        style={{
+          alignItems: 'center',
+          display: 'flex',
+          flexWrap: 'wrap',
+          gap: '8px',
+          marginBottom: '12px',
+        }}
+      >
+        <span style={{ color: '#475569', fontSize: '13px', fontWeight: 700 }}>
+          {t('Popular models')}:
+        </span>
+        {POPULAR_MODELS.map((model) => {
+          const active = searchQuery.trim().toLowerCase() === model.toLowerCase();
+          return (
+            <button
+              key={model}
+              type="button"
+              className="popular-model-chip"
+              aria-pressed={active}
+              onClick={() => setSearchQuery(active ? '' : model)}
+              style={{
+                background: active ? '#7c3aed' : '#ffffff',
+                border: `1px solid ${active ? '#7c3aed' : '#e5e7eb'}`,
+                borderRadius: '999px',
+                color: active ? '#fff' : '#475569',
+                cursor: 'pointer',
+                fontFamily: 'inherit',
+                fontSize: '13px',
+                fontWeight: 700,
+                minHeight: '36px',
+                padding: '7px 13px',
+              }}
+            >
+              {model}
+            </button>
+          );
+        })}
+        {searchQuery.trim() && (
+          <button
+            type="button"
+            onClick={() => setSearchQuery('')}
+            style={{
+              background: 'none',
+              border: 0,
+              color: '#7c3aed',
+              cursor: 'pointer',
+              fontFamily: 'inherit',
+              fontSize: '13px',
+              fontWeight: 700,
+              minHeight: '36px',
+              padding: '7px 6px',
+            }}
+          >
+            {t('Clear search')}
+          </button>
+        )}
+      </div>
 
       <div
         className="content-layout"
@@ -512,7 +612,7 @@ const HomePage = () => {
               flexWrap: 'wrap',
               gap: '12px',
               justifyContent: 'space-between',
-              marginBottom: '18px',
+              marginBottom: '12px',
             }}
           >
             <button
@@ -531,7 +631,7 @@ const HomePage = () => {
                 fontSize: '14px',
                 fontWeight: 700,
                 gap: '8px',
-                padding: '12px 18px',
+                padding: '8px 16px',
               }}
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
@@ -543,13 +643,22 @@ const HomePage = () => {
             </button>
 
             <div
+              className="result-count"
+              role="status"
+              aria-live="polite"
+              style={{ color: '#475569', fontSize: '14px', fontWeight: 700 }}
+            >
+              {listingsLoading ? t('Loading listings...') : `${visibleItems.length} ${t('results')}`}
+            </div>
+
+            <div
               style={{
                 background: '#ffffff',
                 border: '1px solid #e5e7eb',
                 borderRadius: '999px',
                 color: '#475569',
                 fontSize: '14px',
-                padding: '12px 16px',
+                padding: '8px 16px',
               }}
             >
               {t('Sort by')} <strong style={{ color: '#111827' }}>{t('Most Recent')}</strong>
@@ -567,7 +676,10 @@ const HomePage = () => {
             {listingsLoading && (
               <p style={{ color: '#64748b', gridColumn: '1/-1' }}>{t('Loading listings...')}</p>
             )}
-            {featuredItems.map((item) => (
+            {!listingsLoading && visibleItems.length === 0 && (
+              <p style={{ color: '#64748b', gridColumn: '1/-1' }}>{t('No listings match your search')}</p>
+            )}
+            {visibleItems.map((item) => (
               <Link
                 className="listing-card"
                 key={item.id || item.title}
@@ -578,7 +690,7 @@ const HomePage = () => {
                   cursor: 'pointer',
                   display: 'block',
                   overflow: 'hidden',
-                  padding: '16px',
+                  padding: '12px',
                   textDecoration: 'none',
                 }}
               >
@@ -588,7 +700,7 @@ const HomePage = () => {
                     alignItems: 'center',
                     display: 'flex',
                     justifyContent: 'space-between',
-                    marginBottom: '12px',
+                    marginBottom: '8px',
                   }}
                 >
                   <span
@@ -629,8 +741,9 @@ const HomePage = () => {
                   </button>
                 </div>
 
-                <div className="listing-thumb-wrap" style={{ marginBottom: '16px' }}>
+                <div className="listing-thumb-wrap" style={{ marginBottom: '10px' }}>
                   <GpuThumb
+                    height="140px"
                     className="listing-thumb"
                     src={item.cover_image}
                     alt={item.title}
@@ -711,10 +824,10 @@ const HomePage = () => {
                     alignItems: 'end',
                     display: 'flex',
                     justifyContent: 'space-between',
-                    marginTop: '16px',
+                    marginTop: '10px',
                   }}
                 >
-                  <div className="listing-price" style={{ color: '#111827', fontSize: '28px', fontWeight: 700 }}>
+                  <div className="listing-price" style={{ color: '#111827', fontSize: '24px', fontWeight: 700 }}>
                     {formatPrice(item.price)}
                   </div>
                   <div

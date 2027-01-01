@@ -200,7 +200,8 @@ export default ({markup, css}) => {
                 .top-nav-search button{ min-height: 44px; }
                 .hero-row{ grid-template-columns: 1fr !important; }
                 .content-layout{ grid-template-columns: 1fr !important; }
-                .feature-grid{ grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+                .feature-strip{ gap: 6px !important; padding: 8px 10px !important; }
+                .feature-strip-label{ font-size: 12px !important; }
                 .page-shell{
                   padding-left: max(16px, env(safe-area-inset-left)) !important;
                   padding-right: max(16px, env(safe-area-inset-right)) !important;
@@ -302,7 +303,12 @@ export default ({markup, css}) => {
               @media (max-width: 640px){
                 /* Listings-first mobile home: compact hero, 2-column grid
                    (reference: jawa.gg), ~6 items per phone screen. */
-                .feature-grid{ display: none !important; }
+                .feature-strip{ margin-bottom: 10px !important; padding: 8px !important; }
+                .feature-strip-item{ flex: 1 1 0; flex-direction: column; gap: 4px !important; text-align: center; }
+                .feature-strip-label{ font-size: 11px !important; }
+                .popular-models{ flex-wrap: nowrap !important; margin-bottom: 10px !important; overflow-x: auto; padding-bottom: 2px; -webkit-overflow-scrolling: touch; }
+                .popular-models > *{ flex: 0 0 auto; }
+                .popular-model-chip{ min-height: 44px !important; }
                 .top-nav{ gap: 8px 10px !important; min-height: 0 !important; padding-bottom: 10px !important; padding-top: 10px !important; }
                 .top-nav-logo{ border-radius: 10px !important; height: 36px !important; width: 36px !important; }
                 .top-nav-title{ font-size: 19px !important; }
