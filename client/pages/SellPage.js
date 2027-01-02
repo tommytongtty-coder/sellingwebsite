@@ -18,6 +18,13 @@ const gpuModels = [
   'Arc B580', 'Arc A770', 'Other',
 ];
 
+function chipForModel(model) {
+  if (model.startsWith('RTX') || model.startsWith('GTX')) return 'NVIDIA';
+  if (model.startsWith('RX')) return 'AMD';
+  if (model.startsWith('Arc')) return 'Intel';
+  return '';
+}
+
 // Map UI condition labels to DB enum values
 const CONDITION_MAP = {
   'New': 'new',
@@ -101,6 +108,7 @@ const SellPage = () => {
     if (photoFiles.length === 0) return t('Please add at least one photo');
     if (!condition) return t('Please select a condition');
     if (!title.trim()) return t('Title is required');
+    if (chipForModel(gpuModel) && brand !== chipForModel(gpuModel)) return t('GPU chip must match the model');
     if (priceMode === 'For Sale') {
       if (!price || Number(price) <= 0) return t('Please enter a valid price');
     }
@@ -202,16 +210,16 @@ const SellPage = () => {
               &#10003;
             </div>
             <h2 style={{ fontSize: '24px', fontWeight: 700, margin: '0 0 10px' }}>
-              {t('Listing submitted!')}
+              {t('GPU sale request submitted!')}
             </h2>
             <p style={{ color: '#64748b', fontSize: '15px', lineHeight: 1.6, margin: '0 0 28px' }}>
-              {t('Your listing is now pending review. Once approved by an admin, it will appear on the marketplace.')}
+              {t('The shop will review your information and contact you with a quote. You can follow the request in your account.')}
             </p>
             <div className="sell-success-actions" style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
               <button
                 onClick={() => history.push('/user')}
                 style={{
-                  background: 'linear-gradient(135deg, #8b5cf6, #ec4899)',
+                  background: '#7c3aed',
                   border: 0,
                   borderRadius: '12px',
                   color: '#fff',
@@ -221,7 +229,7 @@ const SellPage = () => {
                   padding: '14px 28px',
                 }}
               >
-                {t('View my listings')}
+                {t('View my GPU sale requests')}
               </button>
               <button
                 onClick={() => { setSuccess(false); setPhotoFiles([]); setPhotoPreviews([]); setCondition(''); setTitle(''); setGpuModel(''); setBrand(''); setManufacturer(''); setVram(''); setDescription(''); setMultipleQty(false); setPriceMode('For Sale'); setPrice(''); setFixedPrice(false); setMeetup(false); setDelivery(false); }}
@@ -236,7 +244,7 @@ const SellPage = () => {
                   padding: '14px 28px',
                 }}
               >
-                {t('List another GPU')}
+                {t('Submit another GPU')}
               </button>
             </div>
           </div>
@@ -260,14 +268,20 @@ const SellPage = () => {
       <div className="page-shell" style={{ ...shell, paddingBottom: '60px', paddingTop: '28px' }}>
         {/* Breadcrumb */}
         <div className="breadcrumb" style={{ color: '#7c3aed', fontSize: '13px', fontWeight: 700, marginBottom: '18px' }}>
-          <Link to="/" style={{ color: '#7c3aed', textDecoration: 'none' }}>{t('Listings')}</Link>
-          {' / '}{t('PC Parts')}{' / '}
+          <Link to="/" style={{ color: '#7c3aed', textDecoration: 'none' }}>{t('Shop stock')}</Link>
+          {' / '}
           <span style={{ color: '#111827' }}>{t('Sell GPU')}</span>
         </div>
 
-        <h1 className="sell-title" style={{ fontSize: '32px', fontWeight: 700, margin: '0 0 28px' }}>
-          {t('List your GPU')}
-        </h1>
+        <div className="buyback-intro">
+          <h1 className="sell-title">{t('Sell your GPU to the shop')}</h1>
+          <p>{t('Submit your GPU details and asking price. The shop will review and send you a buyback quote.')}</p>
+          <ol className="buyback-steps">
+            {[['Submit details', 'Photos and specifications'], ['Receive a shop quote', 'Accept or decline the offer'], ['Handover and settlement', 'Payment after the shop receives the GPU']].map(([label, desc], index) => (
+              <li key={label}><span className="buyback-step-number">{index + 1}</span><div><strong>{t(label)}</strong><small>{t(desc)}</small></div></li>
+            ))}
+          </ol>
+        </div>
 
         <div
           className="sell-layout"
@@ -301,7 +315,7 @@ const SellPage = () => {
               <div
                 style={{
                   alignItems: 'center',
-                  background: 'linear-gradient(135deg, #8b5cf6, #ec4899)',
+                  background: '#7c3aed',
                   borderRadius: '50%',
                   color: '#fff',
                   display: 'flex',
@@ -321,7 +335,7 @@ const SellPage = () => {
                   fileInputRef.current && fileInputRef.current.click();
                 }}
                 style={{
-                  background: 'linear-gradient(135deg, #8b5cf6, #ec4899)',
+                  background: '#7c3aed',
                   border: 0,
                   borderRadius: '999px',
                   color: '#fff',
@@ -334,7 +348,7 @@ const SellPage = () => {
                 {t('Select photos')}
               </button>
               <div style={{ color: '#64748b', fontSize: '13px', textAlign: 'center' }}>
-                {t('or drag photos here')}
+                {t('Upload clear photos of your GPU')}
                 <br />
                 <span style={{ color: '#94a3b8', fontSize: '12px' }}>{t('(Up to 10 photos)')}</span>
               </div>
@@ -369,7 +383,7 @@ const SellPage = () => {
                         e.stopPropagation();
                         removePhoto(i);
                       }}
-                      title="Remove photo"
+                      title={t('Remove photo')}
                       style={{
                         alignItems: 'center',
                         background: 'rgba(15,23,42,0.7)',
@@ -406,7 +420,7 @@ const SellPage = () => {
                           position: 'absolute',
                         }}
                       >
-                        COVER
+                        {t('Cover photo')}
                       </div>
                     )}
                   </div>
@@ -422,7 +436,7 @@ const SellPage = () => {
                 textAlign: 'center',
               }}
             >
-              {t('Tip: Re-arrange photos to change cover')}
+              {t('Your first photo will be used as the cover.')}
             </div>
           </div>
 
@@ -489,7 +503,7 @@ const SellPage = () => {
                       transition: 'all 0.15s',
                     }}
                   >
-                    {c}
+                    {t(c)}
                   </span>
                 ))}
               </div>
@@ -514,7 +528,7 @@ const SellPage = () => {
                 <select
                   className="sell-select"
                   value={gpuModel}
-                  onChange={(e) => setGpuModel(e.target.value)}
+                  onChange={(e) => { const model = e.target.value; setGpuModel(model); setBrand(chipForModel(model)); setVram(''); }}
                   style={{
                     ...inputStyle,
                     appearance: 'none',
@@ -532,6 +546,7 @@ const SellPage = () => {
                   <select
                     className="sell-select"
                     value={brand}
+                    disabled={!!chipForModel(gpuModel)}
                     onChange={(e) => setBrand(e.target.value)}
                     style={{
                       ...inputStyle,
@@ -639,15 +654,13 @@ const SellPage = () => {
                   marginBottom: '18px',
                 }}
               >
-                <div style={{ fontSize: '18px', fontWeight: 700 }}>{t('Price')}</div>
-                <span style={{ color: '#8b5cf6', cursor: 'pointer', fontSize: '13px', fontWeight: 600 }}>
-                  {t('How suggestions work')} ›
-                </span>
+                <div style={{ fontSize: '18px', fontWeight: 700 }}>{t('Your expected selling price')}</div>
               </div>
 
+              <p className="buyback-price-note">{t('This is your asking price, not a confirmed offer. The final quote depends on the shop review.')}</p>
               <div style={{ display: 'flex', gap: '10px', marginBottom: '22px' }}>
                 {['For Sale', 'For Free'].map((mode) => {
-                  const label = mode === 'For Sale' ? t('For Sale') : t('For Free');
+                  const label = mode === 'For Sale' ? t('Request payment') : t('For Free');
                   return (
                   <span
                     className="sell-pill"
@@ -660,7 +673,7 @@ const SellPage = () => {
                     style={{
                       background:
                         priceMode === mode
-                          ? 'linear-gradient(135deg, #8b5cf6, #ec4899)'
+                          ? '#7c3aed'
                           : '#fff',
                       border: `1px solid ${priceMode === mode ? 'transparent' : '#e5e7eb'}`,
                       borderRadius: '999px',
@@ -720,19 +733,19 @@ const SellPage = () => {
 
               <div style={{ alignItems: 'center', display: 'flex', justifyContent: 'space-between' }}>
                 <div>
-                  <div style={{ fontSize: '15px', fontWeight: 700 }}>{t('Fixed price')}</div>
+                  <div style={{ fontSize: '15px', fontWeight: 700 }}>{t('Fixed asking price')}</div>
                   <div style={{ color: '#64748b', fontSize: '12px', marginTop: '4px' }}>
-                    {t('The shop admin will counter your asking price; you accept or reject before handing over the item')}
+                    {t('Choose a fixed asking price or allow the shop to counter your request.')}
                   </div>
                 </div>
-                <Toggle checked={fixedPrice} onChange={setFixedPrice} label="Fixed price" />
+                <Toggle checked={fixedPrice} onChange={setFixedPrice} label={t('Fixed asking price')} />
               </div>
             </div>
 
             {/* Deal methods */}
             <div className="sell-card" style={{ ...card, padding: '24px' }}>
               <div style={{ fontSize: '18px', fontWeight: 700, marginBottom: '18px' }}>
-                {t('Deal methods')}
+                {t('Handover methods')}
               </div>
 
               <div
@@ -778,7 +791,7 @@ const SellPage = () => {
                 onClick={handleSubmit}
                 disabled={submitting}
                 style={{
-                  background: submitting ? '#a78bfa' : 'linear-gradient(135deg, #8b5cf6, #ec4899)',
+                  background: submitting ? '#a78bfa' : '#7c3aed',
                   border: 0,
                   borderRadius: '14px',
                   boxShadow: submitting ? 'none' : '0 8px 20px rgba(139, 92, 246, 0.3)',
@@ -790,11 +803,11 @@ const SellPage = () => {
                 }}
               >
                 {submitting
-                  ? submitStep === 'creating' ? t('Creating listing...')
+                  ? submitStep === 'creating' ? t('Preparing request...')
                     : submitStep === 'uploading' ? t('Uploading photos...')
-                    : submitStep === 'publishing' ? t('Publishing...')
+                    : submitStep === 'publishing' ? t('Submitting request...')
                     : t('Submitting...')
-                  : t('List now')}
+                  : t('Submit GPU sale request')}
               </button>
             </div>
 

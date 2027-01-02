@@ -61,15 +61,15 @@ function hasOfferChanges(item) {
   if (typeof raw === 'object') return Object.keys(raw).length > 0;
   try { return Object.keys(JSON.parse(raw) || {}).length > 0; } catch (e) { return false; }
 }
-function sellingStatusLine(item) {
+function sellingStatusLine(item, t) {
   const bs = item.buyin_status;
-  if (bs === 'countered') return { label: 'Admin offered', text: money(item.buyin_counter_price) + (hasOfferChanges(item) ? ' · Offer 資料有更改，入對話睇' : '') };
-  if (bs === 'accepted') return { label: 'ACCEPTED', text: `Settlement ${money(item.buyin_seller_payout)} · 等交貨俾店舖` };
-  if (bs === 'received') return { label: 'RECEIVED', text: `Settlement ${money(item.buyin_seller_payout)} · 等店舖付款` };
-  if (bs === 'owned') return { label: 'COMPLETED', text: `You received ${money(item.buyin_seller_payout)}` };
-  if (bs === 'rejected') return { label: 'REJECTED', text: '你已拒絕店長還價' };
-  if (item.status === 'pending') return { label: 'PENDING', text: `You asked ${money(item.buyin_ask_price || item.price)} · 等店長還價` };
-  return { label: (item.status || '').toUpperCase(), text: money(item.price) };
+  if (bs === 'countered') return { label: t('Shop quoted'), text: money(item.buyin_counter_price) + (hasOfferChanges(item) ? ' · ' + t('Quote details changed; open the conversation to view') : '') };
+  if (bs === 'accepted') return { label: t('Awaiting handover'), text: t('Settlement amount') + ' ' + money(item.buyin_seller_payout) };
+  if (bs === 'received') return { label: t('Awaiting shop payment'), text: t('Settlement amount') + ' ' + money(item.buyin_seller_payout) };
+  if (bs === 'owned') return { label: t('Sale completed'), text: t('Amount received') + ' ' + money(item.buyin_seller_payout) };
+  if (bs === 'rejected') return { label: t('Sale declined'), text: t("You declined the shop's quote") };
+  if (item.status === 'pending') return { label: t('Awaiting shop quote'), text: t('Your asking price') + ' ' + money(item.buyin_ask_price || item.price) };
+  return { label: t((STATUS_STYLE[item.status] || {}).label || item.status || ''), text: money(item.price) };
 }
 function buyingStatusLine(item) {
   const st = item.offer_status;
@@ -83,6 +83,7 @@ function buyingStatusLine(item) {
 // Carousell-style conversation row: Admin icon+name, date, product title,
 // latest message, product thumb (SOLD tag), offer status small line.
 function ConvRow({ title, cover, sold, conv, fallbackDate, status, onClick, children }) {
+  const { t } = useLanguage();
   const unread = conv && Number(conv.unread_count) > 0;
   const line = status || { label: '', text: '' };
   return (
@@ -91,11 +92,11 @@ function ConvRow({ title, cover, sold, conv, fallbackDate, status, onClick, chil
       <div className="conv-row-ava" aria-hidden="true">A</div>
       <div className="conv-row-main">
         <div className="conv-row-top">
-          <span className="conv-row-admin">Shop Admin{unread && <span className="conv-row-dot" aria-label="未讀" />}</span>
+          <span className="conv-row-admin">{t('Shop Admin')}{unread && <span className="conv-row-dot" aria-label="未讀" />}</span>
           <span className="conv-row-date">{formatChatDate((conv && (conv.last_message_time || conv.updated_at)) || fallbackDate)}</span>
         </div>
         <div className="conv-row-title">{title}</div>
-        <div className="conv-row-msg">{(conv && conv.last_message_body) || '未有對話，撳入去同店長傾'}</div>
+        <div className="conv-row-msg">{(conv && conv.last_message_body) || t('No messages yet; open the conversation to chat with the shop')}</div>
         <div className="conv-row-status">
           {line.label && <span className="conv-row-status-label">{line.label}&nbsp;&nbsp;</span>}
           <span>{line.text}</span>
@@ -191,8 +192,7 @@ const UserPage = () => {
     return <Redirect to="/login" />;
   }
 
-  const soldCount = sellingItems.filter((i) => i.status === 'sold').length;
-  const userRating = user && user.rating ? Number(user.rating).toFixed(1) : '0.0';
+  const paidCount = sellingItems.filter((i) => i.buyin_status === 'owned').length;
 
   return (
     <div
@@ -252,7 +252,7 @@ const UserPage = () => {
             </div>
             <div className="user-profile-identity" style={{ flex: 1 }}>
               <div className="user-profile-name" style={{ color: '#fff', fontSize: '22px', fontWeight: 700 }}>
-                {user ? (user.display_name || user.username) : 'My Account'}
+                {user ? (user.display_name || user.username) : t('Transaction management center')}
               </div>
               <div className="user-profile-meta" style={{ color: '#94a3b8', fontSize: '14px', marginTop: '4px' }}>
                 @{user ? user.username : '...'} · {t('Member since')} {user && user.created_at ? new Date(user.created_at).getFullYear() : '...'}
@@ -260,9 +260,9 @@ const UserPage = () => {
             </div>
             <div className="user-profile-stats" style={{ display: 'flex', gap: '32px' }}>
               {[
-                { label: t('Listings'), value: String(sellingItems.length) },
-                { label: t('Sold'), value: String(soldCount) },
-                { label: t('Rating'), value: `\u2605 ${userRating}` },
+                { label: t('GPU sale requests'), value: String(sellingItems.length) },
+                { label: t('GPU sales completed'), value: String(paidCount) },
+                { label: t('Purchase inquiries'), value: String(buyingItems.length) },
               ].map((s) => (
                 <div className="user-profile-stat" key={s.label} style={{ textAlign: 'center' }}>
                   <div style={{ color: '#fff', fontSize: '22px', fontWeight: 700 }}>{s.value}</div>
@@ -305,7 +305,7 @@ const UserPage = () => {
                 transition: 'all 0.15s',
               }}
             >
-              {tab === 'Favorites' ? <HeartIcon size={16} /> : t(tab)}
+              {tab === 'Favorites' ? <><HeartIcon size={16} /><span>{t('Favorites')}</span></> : t(({ Selling: 'GPU sale requests', Buying: 'Purchase inquiries', Orders: 'My orders' })[tab] || tab)}
             </button>
           ))}
         </div>
@@ -313,17 +313,17 @@ const UserPage = () => {
         {/* Selling tab: each listing is a conversation row with Shop Admin */}
         {activeTab === 'Selling' && (
           <div className="conv-list">
-            <div style={{ alignItems: 'center', display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-              <div style={{ fontSize: '16px', fontWeight: 700 }}>{t('Your Listings')} ({sellingItems.length})</div>
+            <div style={{ alignItems: 'center', display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'space-between', marginBottom: '4px' }}>
+              <div style={{ fontSize: '16px', fontWeight: 700 }}>{t('Your GPU sale requests')} ({sellingItems.length})</div>
               <Link to="/sell" style={{ background: 'linear-gradient(135deg, #8b5cf6, #ec4899)', borderRadius: '8px', color: '#fff', fontSize: '14px', fontWeight: 700, padding: '10px 20px', textDecoration: 'none' }}>
-                {t('+ New Listing')}
+                {t('+ Sell a GPU')}
               </Link>
             </div>
             {loadingSelling && <div style={{ color: '#64748b', fontSize: '14px', padding: '20px', textAlign: 'center' }}>{t('Loading listings...')}</div>}
             {!loadingSelling && sellingItems.length === 0 && (
               <div className="user-empty-card" style={{ ...card, padding: '40px', textAlign: 'center' }}>
-                <div style={{ color: '#94a3b8', fontSize: '15px', marginBottom: '14px' }}>{t("You don't have any listings yet")}</div>
-                <Link to="/sell" style={{ background: 'linear-gradient(135deg, #8b5cf6, #ec4899)', borderRadius: '10px', color: '#fff', fontSize: '14px', fontWeight: 700, padding: '12px 24px', textDecoration: 'none' }}>{t('Create your first listing')}</Link>
+                <div style={{ color: '#94a3b8', fontSize: '15px', marginBottom: '14px' }}>{t('No GPU sale requests yet')}</div>
+                <Link to="/sell" style={{ background: 'linear-gradient(135deg, #8b5cf6, #ec4899)', borderRadius: '10px', color: '#fff', fontSize: '14px', fontWeight: 700, padding: '12px 24px', textDecoration: 'none' }}>{t('Submit a GPU sale request')}</Link>
               </div>
             )}
             {buyinError && (<div role="alert" style={{background:'#fef2f2',border:'1px solid #fecaca',borderRadius:'12px',color:'#b91c1c',fontSize:'14px',padding:'12px 16px'}}>{buyinError}</div>)}
@@ -331,8 +331,8 @@ const UserPage = () => {
               const conv = conversations.find((c) => String(c.listing_id) === String(item.id) && String(c.seller_id) === String(user && user.id));
               return (
                 <ConvRow key={item.id} title={item.title} cover={item.cover_image}
-                  sold={item.status === 'sold'} conv={conv} fallbackDate={item.created_at}
-                  status={sellingStatusLine(item)}
+                  sold={false} conv={conv} fallbackDate={item.created_at}
+                  status={sellingStatusLine(item, t)}
                   onClick={() => (conv ? history.push(`/chat/${conv.id}`) : goToAdminChat(item.id))}>
                   {item.buyin_status === 'countered' && (
                     <div className="user-buyin-actions" style={{display:'flex',gap:'8px',marginTop:'10px'}}>
@@ -358,7 +358,7 @@ const UserPage = () => {
             {loadingBuying && <div style={{ color: '#64748b', fontSize: '14px', padding: '20px', textAlign: 'center' }}>{t('Loading offers...')}</div>}
             {!loadingBuying && buyingItems.length === 0 && conversations.filter((c) => String(c.buyer_id) === String(user && user.id)).length === 0 && (
               <div className="user-empty-card" style={{ ...card, padding: '40px', textAlign: 'center' }}>
-                <div style={{ color: '#94a3b8', fontSize: '15px' }}>{t("You haven't made any offers yet")}</div>
+                <div style={{ color: '#64748b', fontSize: '15px', marginBottom: 16 }}>{t("You haven't made any offers yet")}</div><Link to="/" className="account-browse-link">{t('Browse shop stock')}</Link>
               </div>
             )}
             {(() => {
@@ -436,6 +436,7 @@ const UserPage = () => {
                 <div style={{ color: '#cbd5e1', fontSize: '13px' }}>
                   {t('Browse listings to add favorites')}
                 </div>
+                <Link to="/" className="account-browse-link">{t('Browse shop stock')}</Link>
               </div>
             )}
 

@@ -1,5 +1,5 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState } from 'react';
+import { Link, useHistory } from 'react-router-dom';
 import { shell } from '../styles/globals';
 import { useLanguage } from '../i18n';
 import { useAuth } from '../auth';
@@ -9,6 +9,18 @@ import NotificationBell from './NotificationBell';
 const SiteHeader = ({ compact = false, searchValue, onSearchChange }) => {
   const { t } = useLanguage();
   const { user } = useAuth();
+  const history = useHistory();
+  const [localSearch, setLocalSearch] = useState('');
+  const query = onSearchChange ? (searchValue || '') : localSearch;
+  const submitSearch = (event) => {
+    event.preventDefault();
+    if (onSearchChange) {
+      const results = document.getElementById('shop-stock');
+      if (results) results.scrollIntoView({ block: 'start' });
+    } else {
+      history.push('/?q=' + encodeURIComponent(query.trim()));
+    }
+  };
 
   return (
     <header
@@ -48,7 +60,7 @@ const SiteHeader = ({ compact = false, searchValue, onSearchChange }) => {
             className="top-nav-logo"
             style={{
               alignItems: 'center',
-              background: 'linear-gradient(135deg, #8b5cf6, #ec4899)',
+              background: '#7c3aed',
               borderRadius: compact ? '10px' : '14px',
               display: 'flex',
               flexShrink: 0,
@@ -71,7 +83,7 @@ const SiteHeader = ({ compact = false, searchValue, onSearchChange }) => {
           </div>
         </Link>
 
-        <div
+        <form onSubmit={submitSearch}
           className="top-nav-search"
           style={{
             alignItems: 'center',
@@ -85,8 +97,9 @@ const SiteHeader = ({ compact = false, searchValue, onSearchChange }) => {
           }}
         >
           <input
-            value={searchValue || ''}
-            onChange={onSearchChange ? (e) => onSearchChange(e.target.value) : undefined}
+            value={query}
+            onChange={(e) => (onSearchChange || setLocalSearch)(e.target.value)}
+            aria-label={t('Search GPUs or parts')}
             placeholder={t('Search GPUs or parts')}
             style={{
               background: 'transparent',
@@ -100,9 +113,9 @@ const SiteHeader = ({ compact = false, searchValue, onSearchChange }) => {
             }}
           />
           <button
-            type="button"
+            type="submit"
             style={{
-              background: 'linear-gradient(135deg, #8b5cf6, #ec4899)',
+              background: '#7c3aed',
               border: 0,
               borderRadius: '999px',
               color: '#fff',
@@ -117,7 +130,7 @@ const SiteHeader = ({ compact = false, searchValue, onSearchChange }) => {
           >
             {t('Search')}
           </button>
-        </div>
+        </form>
 
         <div
           className="nav-actions"
@@ -133,7 +146,7 @@ const SiteHeader = ({ compact = false, searchValue, onSearchChange }) => {
           <LanguageMenu />
           {user && <NotificationBell />}
           {user ? (
-            <AccountMenu items={[{ key: 'listings', label: t('My listings'), to: '/user' }]} />
+            <AccountMenu items={[{ key: 'listings', label: t('Transaction management center'), to: '/user' }]} />
           ) : (
             <>
               <Link
@@ -169,9 +182,9 @@ const SiteHeader = ({ compact = false, searchValue, onSearchChange }) => {
           <Link
             to="/sell"
             style={{
-              background: '#06b6d4',
+              background: '#f5f3ff',
               borderRadius: '8px',
-              color: '#0f172a',
+              color: '#5b21b6',
               flexShrink: 0,
               fontSize: '16px',
               fontWeight: 700,
@@ -180,7 +193,7 @@ const SiteHeader = ({ compact = false, searchValue, onSearchChange }) => {
               whiteSpace: 'nowrap',
             }}
           >
-            {t('Sell')}
+            {t('Sell a GPU')}
           </Link>
         </div>
       </div>

@@ -4,7 +4,7 @@ export default ({markup, css}) => {
         <head>
           <meta charset="utf-8">
           <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-          <title>MERN Marketplace</title>
+          <title>Market | GPU Buyback &amp; Resale</title>
           <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:100,300,400">
           <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons">
           <style>
@@ -20,6 +20,25 @@ export default ({markup, css}) => {
                 *, *::before, *::after{ animation-duration: 0.01ms !important; scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
               }
 
+
+              /* Shop-first retail / buyback presentation */
+              .market-hero{ display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,.83fr);align-items:center;gap:28px;padding:28px 30px;background:linear-gradient(118deg,#111827 0%,#1b2540 72%,#302444 100%);border:1px solid #253047;border-radius:18px;color:#fff;margin-bottom:12px; }
+              .market-hero h1{font-size:clamp(25px,3vw,36px);line-height:1.22;margin:0 0 10px;font-weight:800;letter-spacing:-.025em;}
+              .market-hero p{font-size:14px;color:#d3dae8;line-height:1.6;margin:0;max-width:560px;}
+              .market-hero-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+              .market-action{display:flex;align-items:center;gap:9px;min-height:82px;box-sizing:border-box;padding:13px 12px;border:1px solid transparent;text-align:left;border-radius:12px;font:inherit;color:#fff;cursor:pointer;text-decoration:none;transition:background .15s,border-color .15s;}
+              .market-action-buy{background:#7c3aed;border-color:#8b5cf6;}.market-action-buy:hover{background:#6d28d9;}
+              .market-action-sell{background:#334155;border-color:#526078;}.market-action-sell:hover{background:#41516c;}
+              .market-action-icon{display:flex;align-items:center;justify-content:center;width:34px;height:34px;background:#ffffff18;border-radius:9px;flex-shrink:0;}
+              .market-action strong,.market-action small{display:block;}.market-action strong{font-size:15px;line-height:1.35;}.market-action small{font-size:11px;line-height:1.35;color:#e2e8f0;margin-top:4px;}.market-action>span:last-child{font-size:24px;margin-left:auto;}
+              .stock-heading{scroll-margin-top:16px;display:flex;align-items:center;justify-content:space-between;margin:22px 0 12px;gap:12px;}.stock-heading h2{font-size:25px;line-height:1.3;margin:0 0 4px;color:#111827;}.stock-heading p{font-size:13px;color:#64748b;margin:0;}.stock-count{white-space:nowrap;color:#475569;font-size:13px;font-weight:700;}
+              .stock-sort{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #e2e8f0;border-radius:10px;color:#475569;font-size:13px;padding:5px 10px;}.stock-sort select{color:#111827;font-size:13px;font-weight:700;border:none;background:transparent;font-family:inherit;min-height:30px;cursor:pointer;}
+              .listing-spec{font-size:12px;font-weight:600;color:#475569;background:#f1f5f9;border-radius:5px;padding:3px 6px;}.listing-card{transition:border-color .15s,box-shadow .15s;}.listing-card:hover{border-color:#c4b5fd!important;box-shadow:0 4px 18px #0f172a12!important;}
+              .buyback-intro{margin-bottom:20px;}.buyback-intro .sell-title{font-size:32px;margin:0 0 8px;}.buyback-intro p{font-size:15px;line-height:1.5;color:#64748b;margin:0 0 20px;}
+              .buyback-steps{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:12px;margin:0;background:#fff;border:1px solid #e2e8f0;border-radius:14px;}.buyback-steps li{display:flex;align-items:center;gap:10px;padding:10px;}.buyback-step-number{background:#ede9fe;color:#6d28d9;border-radius:50%;width:32px;height:32px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-weight:700;}.buyback-steps strong,.buyback-steps small{display:block;}.buyback-steps small{font-size:12px;line-height:1.35;margin-top:4px;color:#64748b;}
+              .buyback-price-note{background:#f5f3ff;color:#5b21b6;padding:12px 14px;border-radius:9px;font-size:13px;line-height:1.5;margin:0 0 18px;}.account-browse-link{display:inline-block;padding:10px 16px;margin-top:12px;color:#fff;background:#7c3aed;border-radius:9px;font-size:14px;font-weight:700;}
+              @media(max-width:900px){.market-hero{grid-template-columns:1fr;gap:16px;padding:22px;}.buyback-steps li{padding:6px;}.market-action{min-height:68px;}}
+              @media(max-width:640px){.market-hero{padding:16px;gap:12px;border-radius:14px;}.market-hero h1{font-size:23px;margin-bottom:7px;}.market-hero p{font-size:12px;line-height:1.5;}.market-hero-actions{gap:8px;}.market-action{min-height:58px;padding:9px 8px;gap:7px;}.market-action strong{font-size:13px;}.market-action small{font-size:10px;}.market-action-icon{width:27px;height:27px;}.market-action-icon svg{width:17px;height:17px;}.market-action>span:last-child{display:none;}.stock-heading{margin:14px 0 10px;}.stock-heading h2{font-size:22px;}.stock-heading p{font-size:12px;}.stock-sort{gap:4px;}.stock-sort select{font-size:13px!important;max-width:135px;}.buyback-intro .sell-title{margin-bottom:6px!important;}.buyback-steps{gap:3px;padding:6px;}.buyback-steps li{padding:5px 3px;align-items:flex-start;flex-direction:column;gap:5px;}.buyback-steps strong{font-size:12px;}.buyback-steps small{font-size:11px;}.buyback-step-number{width:25px;height:25px;font-size:12px;}.listing-spec{font-size:11px;padding:2px 3px;}.listing-seller{line-height:1.4;}}
 
               /* Selling/Buying conversation rows (Carousell-style) */
               .conv-list{ display: grid; gap: 0; grid-template-columns: minmax(0, 1fr); min-width: 0; }
@@ -657,7 +676,8 @@ export default ({markup, css}) => {
                 .listing-card{ padding: 6px !important; }
               }
               @media (max-width: 420px){
-                .nav-actions{ gap: 8px !important; min-width: 0; }
+                .nav-actions{ gap: 6px !important; min-width: 0; width: 100% !important; }
+                .nav-actions > a:last-child{ font-size: 14px !important; padding: 10px 10px !important; }
                 .account-name{ max-width: 72px !important; }
                 .top-nav-search button{ padding-left: 16px !important; padding-right: 16px !important; }
                 .hero-title{ font-size: 27px !important; }

@@ -43,7 +43,8 @@ export async function findAll(filters = {}) {
     : '';
 
   const [rows] = await pool.query(
-    `SELECT l.id, l.product_id, l.title, l.gpu_model, l.brand, l.price, l.is_fixed_price,
+    `SELECT l.id, l.product_id, l.title, l.gpu_model, l.brand, l.manufacturer, l.vram_gb, l.price, l.is_fixed_price,
+            l.allow_meetup, l.allow_delivery, l.is_certified,
             l.\`condition\`, l.quantity, l.location, l.status, l.views,
             l.created_at, l.updated_at,
             'Shop Admin' AS seller_name,

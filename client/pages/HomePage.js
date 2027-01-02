@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 
 import { shell, card } from '../styles/globals';
-import { useCategories, useListings, getMyFavorites, addFavorite, removeFavorite } from '../services/api';
+import { useListings, getMyFavorites, addFavorite, removeFavorite } from '../services/api';
 import SiteHeader from '../components/SiteHeader';
 import GpuThumb from '../components/GpuThumb';
 import { useLanguage } from '../i18n';
@@ -12,13 +12,13 @@ import { useAuth } from '../auth';
 const BRANDS = ['All', 'NVIDIA', 'AMD', 'Intel'];
 const GPU_MODELS = {
   '': ['All Models'],
-  NVIDIA: ['All Models', 'RTX 50 Series', 'RTX 40 Series', 'RTX 30 Series'],
-  AMD: ['All Models', 'RX 9000 Series', 'RX 7000 Series'],
+  NVIDIA: ['All Models', 'RTX 50 Series', 'RTX 40 Series', 'RTX 30 Series', 'RTX 20 Series', 'GTX 16 Series', 'GTX 10 Series'],
+  AMD: ['All Models', 'RX 9000 Series', 'RX 7000 Series', 'RX 6000 Series', 'RX 5000 Series'],
   Intel: ['All Models', 'Arc Series'],
 };
 const CONDITIONS = ['All', 'New', 'Used', 'Open Box', 'Like New'];
 const DEAL_TYPES = ['All', 'Meet-up', 'Delivery', 'Buyer Protection'];
-const AREAS = ['All Areas', 'Mong Kok', 'Kwun Tong', 'Tsuen Wan', 'Central', 'Sham Shui Po'];
+const AREAS = ['Mong Kok', 'Kwun Tong', 'Tsuen Wan', 'Central', 'Sham Shui Po', 'Sha Tin', 'Tsim Sha Tsui'];
 
 const INITIAL_FILTERS = {
   priceMin: '',
@@ -73,7 +73,16 @@ function getDealType(item) {
   if (item.allow_meetup && item.allow_delivery) return 'Meet-up / Delivery';
   if (item.allow_meetup) return 'Meet-up';
   if (item.allow_delivery) return 'Delivery';
-  return 'Meet-up';
+  return 'Ask the shop';
+}
+
+// The old seed and seller form may put chip/vendor in opposite columns.
+function getGpuChip(item) {
+  const model = String(item.gpu_model || item.title || '').toUpperCase();
+  if (/\b(RTX|GTX)\b/.test(model)) return 'NVIDIA';
+  if (/\b(RX|RADEON)\b/.test(model)) return 'AMD';
+  if (/\bARC\b/.test(model)) return 'Intel';
+  return [item.brand, item.manufacturer].find(value => BRANDS.slice(1).some(b => b.toLowerCase() === String(value || '').toLowerCase()));
 }
 
 // Helper: map condition enum to display label
@@ -134,7 +143,7 @@ function pillStyle(active) {
 const divider = { background: '#e2e8f0', height: '1px', margin: '6px 0 18px' };
 
 const HomePage = () => {
-  const categories = useCategories();
+  const location = useLocation();
   const { listings: featuredItems, loading: listingsLoading } = useListings();
   const { t } = useLanguage();
   const { user } = useAuth();
@@ -144,7 +153,9 @@ const HomePage = () => {
     if (window.matchMedia('(max-width: 900px)').matches) setShowFilters(false);
   }, []);
   const [filters, setFilters] = useState({ ...INITIAL_FILTERS });
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(() => new URLSearchParams(location.search).get('q') || '');
+  const [sortBy, setSortBy] = useState('recent');
+  useEffect(() => { setSearchQuery(new URLSearchParams(location.search).get('q') || ''); }, [location.search]);
   const [favorites, setFavorites] = useState({});      // { [id]: true }
   const [toast, setToast] = useState({ msg: '', visible: false });
 
@@ -164,6 +175,7 @@ const HomePage = () => {
   const toggleFav = (e, itemId) => {
     e.preventDefault();
     e.stopPropagation();
+    if (!user) { window.location.assign('/login'); return; }
     const wasFav = !!favorites[itemId];
     // Optimistic UI update
     setFavorites((prev) => {
@@ -210,8 +222,7 @@ const HomePage = () => {
     if (filters.priceMin !== '' && price < Number(filters.priceMin)) return false;
     if (filters.priceMax !== '' && price > Number(filters.priceMax)) return false;
     if (filters.brand !== 'All') {
-      const brandText = [item.brand, item.manufacturer, item.title].filter(Boolean).join(' ');
-      if (!brandText.toLowerCase().includes(filters.brand.toLowerCase())) return false;
+      if (String(getGpuChip(item) || '').toLowerCase() !== filters.brand.toLowerCase()) return false;
     }
     if (filters.model !== 'All Models') {
       const series = filters.model.replace(' Series', '');
@@ -222,11 +233,19 @@ const HomePage = () => {
     if (filters.dealType !== 'All') {
       if (filters.dealType === 'Meet-up' && !item.allow_meetup) return false;
       if (filters.dealType === 'Delivery' && !item.allow_delivery) return false;
-      if (filters.dealType === 'Buyer Protection' && !item.buyer_protection) return false;
+      if (filters.dealType === 'Buyer Protection' && !(item.buyer_protection || item.is_certified)) return false;
     }
     if (filters.area !== 'All Areas' && item.location !== filters.area) return false;
     return true;
   });
+  if (sortBy === 'priceAsc') visibleItems.sort((a, b) => Number(a.price) - Number(b.price));
+  if (sortBy === 'priceDesc') visibleItems.sort((a, b) => Number(b.price) - Number(a.price));
+  const availableAreas = ['All Areas', ...Array.from(new Set(AREAS.concat(featuredItems.map(item => item.location).filter(Boolean))))];
+  const showResults = () => {
+    if (window.matchMedia('(max-width: 900px)').matches) setShowFilters(false);
+    const results = document.getElementById('shop-stock');
+    if (results) results.scrollIntoView({ block: 'start' });
+  };
 
   return (
     <div
@@ -241,100 +260,20 @@ const HomePage = () => {
     <SiteHeader compact searchValue={searchQuery} onSearchChange={setSearchQuery} />
 
     <div className="page-shell" style={{ ...shell, paddingTop: '14px', paddingBottom: '34px' }}>
-      <div className="breadcrumb" style={{ color: '#7c3aed', fontSize: '12px', fontWeight: 700, marginBottom: '6px' }}>
-        {t('Listings')} / {t('PC Parts')} / {t('Graphics Cards')}
-      </div>
-
-      <section
-        className="hero-card"
-        style={{
-          ...card,
-          background:
-            'linear-gradient(135deg, rgba(255,255,255,0.98), rgba(245,243,255,0.98))',
-          marginBottom: '12px',
-          padding: '16px 20px',
-        }}
-      >
-        <div
-          className="hero-row"
-          style={{
-            alignItems: 'end',
-            display: 'grid',
-            gap: '16px',
-            gridTemplateColumns: 'minmax(0, 1fr) auto',
-          }}
-        >
-          <div>
-            <h1 className="hero-title" style={{ fontSize: '28px', lineHeight: 1.1, margin: '0 0 6px' }}>
-              {t('Hong Kong Graphics Cards')}
-            </h1>
-            <p
-              className="hero-desc"
-              style={{
-                color: '#64748b',
-                fontSize: '14px',
-                lineHeight: 1.5,
-                margin: 0,
-                maxWidth: '720px',
-              }}
-            >
-              {t('Buy and sell second-hand graphics cards in Hong Kong. Every listing includes fair market pricing so you always know the deal is worth it.')}
-            </p>
-          </div>
-
-          <div className="hero-stats" style={{ display: 'grid', gap: '10px', gridTemplateColumns: '1fr 1fr' }}>
-            <div
-              style={{
-                ...card,
-                padding: '8px 14px',
-                textAlign: 'center',
-              }}
-            >
-              <div style={{ fontSize: '20px', fontWeight: 700 }}>1.2k+</div>
-              <div style={{ color: '#64748b', fontSize: '12px', marginTop: '3px' }}>
-                {t('Active listings')}
-              </div>
-            </div>
-            <div
-              style={{
-                ...card,
-                padding: '8px 14px',
-                textAlign: 'center',
-              }}
-            >
-              <div style={{ fontSize: '20px', fontWeight: 700 }}>4.8★</div>
-              <div style={{ color: '#64748b', fontSize: '12px', marginTop: '3px' }}>
-                {t('Shop rating')}
-              </div>
-            </div>
-          </div>
+      <section className="market-hero" aria-labelledby="market-hero-title">
+        <div className="market-hero-copy">
+          <h1 id="market-hero-title">{t('Buy and sell graphics cards with the shop')}</h1>
+          <p>{t('Browse shop stock or submit your GPU for a buyback quote. Deal directly with our shop team.')}</p>
         </div>
-
-        <div
-          className="hero-categories"
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: '8px',
-            marginTop: '12px',
-          }}
-        >
-          {categories.map((item, index) => (
-            <span
-              key={item.id}
-              style={{
-                background: index === 0 ? '#111827' : '#fff',
-                border: `1px solid ${index === 0 ? '#111827' : '#e5e7eb'}`,
-                borderRadius: '999px',
-                color: index === 0 ? '#fff' : '#475569',
-                fontSize: '13px',
-                fontWeight: 700,
-                padding: '6px 12px',
-              }}
-            >
-              {t(item.name)}
-            </span>
-          ))}
+        <div className="market-hero-actions">
+          <button type="button" className="market-action market-action-buy" onClick={showResults}>
+            <span className="market-action-icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="7" width="16" height="14" rx="2"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/></svg></span>
+            <span><strong>{t('Buy a GPU')}</strong><small>{t('Browse available stock')}</small></span><span aria-hidden="true">›</span>
+          </button>
+          <Link to="/sell" className="market-action market-action-sell">
+            <span className="market-action-icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 13l-7 7a2 2 0 0 1-3 0L3 13V3h10l7 7a2 2 0 0 1 0 3z"/><circle cx="8" cy="8" r="1.5"/></svg></span>
+            <span><strong>{t('Sell a GPU')}</strong><small>{t('Get a buyback quote')}</small></span><span aria-hidden="true">›</span>
+          </Link>
         </div>
       </section>
 
@@ -380,6 +319,11 @@ const HomePage = () => {
             </span>
           </div>
         ))}
+      </section>
+
+      <section id="shop-stock" className="stock-heading">
+        <div><h2>{t('Shop stock')}</h2><p>{t('Explore graphics cards available from the shop.')}</p></div>
+        {!listingsLoading && <span className="stock-count">{featuredItems.length} {t('products')}</span>}
       </section>
 
       <div
@@ -554,7 +498,7 @@ const HomePage = () => {
                   onChange={(e) => set('area', e.target.value)}
                   style={selectStyle}
                 >
-                  {AREAS.map((a) => (
+                  {availableAreas.map((a) => (
                     <option key={a} value={a}>{t(a)}</option>
                   ))}
                 </select>
@@ -583,6 +527,7 @@ const HomePage = () => {
               </button>
               <button
                 type="button"
+                onClick={showResults}
                 style={{
                   background: '#111827',
                   border: 0,
@@ -595,7 +540,7 @@ const HomePage = () => {
                   padding: '12px 0',
                 }}
               >
-                {t('Apply Filters')}
+                {t('View results')}
               </button>
             </div>
           </div>
@@ -651,18 +596,14 @@ const HomePage = () => {
               {listingsLoading ? t('Loading listings...') : `${visibleItems.length} ${t('results')}`}
             </div>
 
-            <div
-              style={{
-                background: '#ffffff',
-                border: '1px solid #e5e7eb',
-                borderRadius: '999px',
-                color: '#475569',
-                fontSize: '14px',
-                padding: '8px 16px',
-              }}
-            >
-              {t('Sort by')} <strong style={{ color: '#111827' }}>{t('Most Recent')}</strong>
-            </div>
+            <label className="stock-sort">
+              <span>{t('Sort by')}</span>
+              <select value={sortBy} onChange={e => setSortBy(e.target.value)} aria-label={t('Sort by')}>
+                <option value="recent">{t('Most Recent')}</option>
+                <option value="priceAsc">{t('Price: low to high')}</option>
+                <option value="priceDesc">{t('Price: high to low')}</option>
+              </select>
+            </label>
           </div>
 
           <div
@@ -692,6 +633,8 @@ const HomePage = () => {
                   overflow: 'hidden',
                   padding: '12px',
                   textDecoration: 'none',
+                  borderRadius: '16px',
+                  boxShadow: '0 3px 12px rgba(15,23,42,.04)',
                 }}
               >
                 <div
@@ -706,9 +649,9 @@ const HomePage = () => {
                   <span
                     className="listing-badge"
                     style={{
-                      background: `${getAccent(item)}14`,
+                      background: '#eef2f6',
                       borderRadius: '999px',
-                      color: getAccent(item),
+                      color: '#334155',
                       fontSize: '11px',
                       fontWeight: 700,
                       padding: '7px 10px',
@@ -743,7 +686,7 @@ const HomePage = () => {
 
                 <div className="listing-thumb-wrap" style={{ marginBottom: '10px' }}>
                   <GpuThumb
-                    height="140px"
+                    height="160px"
                     className="listing-thumb"
                     src={item.cover_image}
                     alt={item.title}
@@ -755,67 +698,10 @@ const HomePage = () => {
                   {item.title}
                 </div>
 
-                <div className="listing-seller" style={{ alignItems: 'center', color: '#64748b', display: 'flex', flexWrap: 'wrap', fontSize: '13px', gap: '8px', marginTop: '8px' }}>
-                  {item.product_id && (
-                    <span
-                      style={{
-                        background: '#ede9fe',
-                        borderRadius: '6px',
-                        color: '#7c3aed',
-                        fontSize: '11px',
-                        fontWeight: 700,
-                        letterSpacing: '0.03em',
-                        padding: '3px 7px',
-                      }}
-                    >
-                      {item.product_id}
-                    </span>
-                  )}
-                  <span>
-                    {item.seller_name || 'Shop Admin'}
-                    {item.location ? (
-                      <span className="listing-seller-location" style={{ display: 'none' }}> · {item.location}</span>
-                    ) : null}
-                  </span>
-                </div>
-
-                <div
-                  className="listing-chips"
-                  style={{
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    gap: '8px',
-                    marginTop: '12px',
-                  }}
-                >
-                  <span
-                    className="listing-chip listing-chip-condition"
-                    style={{
-                      background: '#f8fafc',
-                      border: '1px solid #e2e8f0',
-                      borderRadius: '999px',
-                      color: '#475569',
-                      fontSize: '12px',
-                      fontWeight: 700,
-                      padding: '7px 10px',
-                    }}
-                  >
-                    {t(formatCondition(item.condition))}
-                  </span>
-                  <span
-                    className="listing-chip listing-chip-location"
-                    style={{
-                      background: '#f8fafc',
-                      border: '1px solid #e2e8f0',
-                      borderRadius: '999px',
-                      color: '#475569',
-                      fontSize: '12px',
-                      fontWeight: 700,
-                      padding: '7px 10px',
-                    }}
-                  >
-                    {item.location}
-                  </span>
+                <div className="listing-seller" style={{ alignItems: 'center', color: '#64748b', display: 'flex', flexWrap: 'wrap', fontSize: '13px', gap: '6px', marginTop: '8px' }}>
+                  {getGpuChip(item) && <span>{getGpuChip(item)}</span>}
+                  {item.vram_gb && <span className="listing-spec">{item.vram_gb}GB VRAM</span>}
+                  {item.location && <span>{t(item.location)}</span>}
                 </div>
 
                 <div
